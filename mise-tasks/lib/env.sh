@@ -1,12 +1,21 @@
 # Shared by the profile tasks. Sourced, not executable.
 
-# Runs Compose on the workstation file with the given env file. Exported WS_* variables
-# would beat the env file in Compose, so they are dropped here.
+# Runs a command without the exported WS_* variables, which would beat the env file in Compose.
+# WS_MISE_VERSION stays: the developer may export it to pick the build argument.
+ws_clean_env() {
+  local name names unset_args=()
+  mapfile -t names < <(compgen -e)
+  for name in "${names[@]}"; do
+    [[ $name == WS_* && $name != WS_MISE_VERSION ]] && unset_args+=(-u "$name")
+  done
+  env "${unset_args[@]}" "$@"
+}
+
+# Runs Compose on the workstation file with the given env file.
 ws_compose() {
   local env_file=$1
   shift
-  env $(compgen -e | grep '^WS_' | sed 's/^/-u /') \
-    docker compose --env-file "$env_file" -f "$MISE_PROJECT_ROOT/.devcontainer/compose.yaml" "$@"
+  ws_clean_env docker compose --env-file "$env_file" -f "$MISE_PROJECT_ROOT/.devcontainer/compose.yaml" "$@"
 }
 
 # Writes the Compose env file of a profile: WS_PROFILE, then defaults.env, then the profile

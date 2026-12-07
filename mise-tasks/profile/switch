@@ -78,4 +78,4 @@ for volume in "${missing[@]}"; do
 done
 
 # 9. Recreate the container.
-[[ ${usage_no_up:-false} == true ]] || devcontainer up --workspace-folder "$MISE_PROJECT_ROOT" --remove-existing-container
+[[ ${usage_no_up:-false} == true ]] || ws_clean_env devcontainer up --workspace-folder "$MISE_PROJECT_ROOT" --remove-existing-container
