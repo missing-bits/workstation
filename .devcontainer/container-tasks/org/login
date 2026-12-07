@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Log in to an org in the browser (a sandbox unless --production)"
+#USAGE arg "<alias>" help="Alias to save the org under"
+#USAGE flag "--sandbox" help="Log in at https://test.salesforce.com (default)"
+#USAGE flag "--production" help="Log in at https://login.salesforce.com"
+#USAGE flag "--url <url>" help="Log in at this URL, whatever the flags above say"
+set -euo pipefail
+source "$(dirname "$0")/../lib/sf.sh"
+
+if [[ ${usage_sandbox:-false} == true && ${usage_production:-false} == true ]]; then
+  echo "org:login: --sandbox and --production exclude each other" >&2
+  exit 1
+fi
+url=https://test.salesforce.com
+[[ ${usage_production:-false} == true ]] && url=https://login.salesforce.com
+sf_json '.result | "username: \(.username | scrub)", "id: \(.orgId | scrub)"' \
+  org login web --alias "$usage_alias" --instance-url "${usage_url:-$url}"

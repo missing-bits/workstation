@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Open an org in the browser"
+#USAGE arg "<org>" help="Alias or username"
+set -euo pipefail
+source "$(dirname "$0")/../lib/sf.sh"
+sf_json '.result.username // empty | scrub' org open --target-org "$usage_org"

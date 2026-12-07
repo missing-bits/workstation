@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="Show an org's alias, username, ID, instance URL and status"
+#USAGE arg "<org>" help="Alias or username"
+set -euo pipefail
+source "$(dirname "$0")/../lib/sf.sh"
+# instanceUrl is a wanted URL, so it skips the scrub. A scratch org reports `status` instead of
+# `connectedStatus`.
+sf_json '.result
+  | "alias: \(.alias // "-" | scrub)",
+    "username: \(.username // "-" | scrub)",
+    "id: \(.id // "-" | scrub)",
+    "instanceUrl: \(.instanceUrl // "-")",
+    "connectedStatus: \(.connectedStatus // .status // "-" | scrub)"' \
+  org display --target-org "$usage_org"

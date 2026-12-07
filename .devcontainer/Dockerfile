@@ -27,3 +27,7 @@ RUN mkdir -p ~/.sf ~/.sfdx ~/.claude/projects ~/.local/state/shell-history ~/.ca
     && echo 'eval "$(mise activate zsh)"' >> ~/.zshrc
 COPY --chown=vscode:vscode --chmod=0644 mise.container.toml /home/vscode/.config/mise/config.toml
 RUN mise install
+# Global tasks, after the tools so that editing a task keeps that layer. lib/ stays
+# non-executable, or mise would list it as a task.
+COPY --chown=vscode:vscode --chmod=0755 .devcontainer/container-tasks/org /home/vscode/.config/mise/tasks/org
+COPY --chown=vscode:vscode --chmod=a+rX .devcontainer/container-tasks/lib /home/vscode/.config/mise/tasks/lib
