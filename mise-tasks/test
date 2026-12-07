@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+#MISE description="Check the running container, changing nothing"
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/mise-tasks/lib/env.sh"
+
+if [[ -z $(docker compose -p workstation ps --status running -q dev) ]]; then
+  echo "no running workstation container: run 'mise run container:up'" >&2
+  exit 1
+fi
+
+# Runs inside the container. The profile is the one mounted there, which the env file
+# may no longer name after `profile:switch --no-up`.
+checks=$(
+  cat <<'EOF'
+failed=0
+check() {
+  local what=$1
+  shift
+  if "$@" >/dev/null 2>&1; then echo "ok   $what"; else
+    echo "FAIL $what"
+    failed=1
+  fi
+}
+not_writable() { test -f "$1" && ! test -w "$1" && sudo -n test -f "$1" && ! sudo -n test -w "$1"; }
+mounted_writable() { mountpoint -q "$1" && test -w "$1"; }
+
+profiles=(/workspaces/profiles/*/)
+profile=${profiles[0]%/}
+check "one profile is mounted" test "${#profiles[@]}" -eq 1
+check "profile directory $profile" cd "$profile"
+cd "$profile" || exit 1
+
+# Through mise exec: PATH already holds the global installs, which would hide the profile config.
+# A missing tool fails the check instead of being installed, and sf caches no update check.
+for tool in java node python sf claude bun; do
+  check "$tool reports a version" env MISE_AUTO_INSTALL=0 SF_SKIP_NEW_VERSION_CHECK=true mise exec -- "$tool" --version
+done
+
+for dir in .sf .sfdx .claude .claude/projects .local/state/shell-history .cache/mise .vscode-server/extensions; do
+  check "~/$dir is a writable mount" mounted_writable "$HOME/$dir"
+done
+
+check "profile .env is read-only, also for root" not_writable "$profile/.env"
+check "MISE_ENV starts with container" grep -q '^container' <<<"${MISE_ENV-}"
+check "MISE_TRUSTED_CONFIG_PATHS is set" test -n "${MISE_TRUSTED_CONFIG_PATHS-}"
+exit "$failed"
+EOF
+)
+
+ws_clean_env devcontainer exec --workspace-folder "$MISE_PROJECT_ROOT" bash -c "$checks"
