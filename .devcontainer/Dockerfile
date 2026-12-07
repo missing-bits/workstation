@@ -31,4 +31,3 @@ RUN mise install
 # non-executable, or mise would list it as a task.
 COPY --chown=vscode:vscode --chmod=0755 .devcontainer/container-tasks/org /home/vscode/.config/mise/tasks/org
 COPY --chown=vscode:vscode --chmod=a+rX .devcontainer/container-tasks/lib /home/vscode/.config/mise/tasks/lib
-COPY --chmod=0755 .devcontainer/claude-mem-deps.sh /usr/local/bin/claude-mem-deps
