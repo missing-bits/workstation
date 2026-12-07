@@ -1,0 +1,14 @@
+# Client checkouts and per-client settings
+/profiles/
+
+# Per-developer configuration
+/.devcontainer/.env
+*.local.*
+!*.example
+
+# Generated
+devcontainer-lock.json
+/.claude/memory/
+/.claude/worktrees/
+/.claude/handoff/
+/.superpowers/

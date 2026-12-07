@@ -1,0 +1,15 @@
+{
+  "extraKnownMarketplaces": {
+    "missing-bits": {
+      "source": {
+        "source": "github",
+        "repo": "missing-bits/claude-plugins"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "docker-skills@anthropic-plugin-directory": true,
+    "tooling-standards@missing-bits": true,
+    "working-process@missing-bits": true
+  }
+}
