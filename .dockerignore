@@ -3,3 +3,4 @@
 !mise.container.toml
 !.devcontainer/managed-settings.json
 !.devcontainer/container-tasks
+!.devcontainer/claude-mem-deps.sh

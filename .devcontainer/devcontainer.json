@@ -6,5 +6,6 @@
   "shutdownAction": "none",
   "initializeCommand": "bash .devcontainer/initialize.sh",
   // Callback port of `sf org login web`.
-  "forwardPorts": [1717]
+  "forwardPorts": [1717],
+  "postStartCommand": "claude-mem-deps"
 }
