@@ -1,8 +1,9 @@
 {
   "permissions": {
     "ask": [
-      "Bash(*sf org open*--url-only*)",
-      "Bash(*sf org auth show-*)"
+      "Bash(*sf org*open*--url*)",
+      "Bash(*sf org*open* -r*)",
+      "Bash(*sf org*auth*show-*)"
     ]
   }
 }
