@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Clone a repository into the active profile"
+#USAGE arg "<git_url>" help="Repository to clone"
+set -euo pipefail
+cd "$MISE_PROJECT_ROOT"
+
+profile=$(sed -n 's/^WS_PROFILE=//p' .devcontainer/.env 2>/dev/null | tail -n 1) || true
+if [[ -z $profile ]]; then
+  echo "project:add: no active profile: run 'mise run profile:switch <profile>'" >&2
+  exit 1
+fi
+cd "profiles/$profile"
+git clone -- "$usage_git_url"

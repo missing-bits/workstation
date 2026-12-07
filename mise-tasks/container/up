@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="Start the workstation container"
+#USAGE flag "--rebuild" help="Build the image and recreate the container"
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/mise-tasks/lib/env.sh"
+
+args=()
+if [[ ${usage_rebuild:-false} == true ]]; then
+  # `up` runs this itself; the build comes first, so it needs the same message.
+  bash "$MISE_PROJECT_ROOT/.devcontainer/initialize.sh"
+  ws_compose "$MISE_PROJECT_ROOT/.devcontainer/.env" build
+  args+=(--remove-existing-container)
+fi
+ws_clean_env devcontainer up --workspace-folder "$MISE_PROJECT_ROOT" "${args[@]}"

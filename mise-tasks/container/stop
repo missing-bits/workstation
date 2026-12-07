@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Stop the workstation container"
+set -euo pipefail
+# By project name, so it works without an env file.
+docker compose -p workstation stop

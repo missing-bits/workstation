@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Open a shell in the running container"
+#MISE quiet=true
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/mise-tasks/lib/env.sh"
+ws_clean_env devcontainer exec --workspace-folder "$MISE_PROJECT_ROOT" zsh
