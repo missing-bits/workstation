@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="List the client profiles, one name per line"
+#MISE quiet=true
+set -euo pipefail
+shopt -s nullglob
+for dir in "$MISE_PROJECT_ROOT"/profiles/*/; do
+  basename "$dir"
+done

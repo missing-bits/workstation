@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+#MISE description="Select the client profile the container starts with, and recreate it"
+#USAGE arg "<profile>" help="Profile name: profiles/<profile>/"
+#USAGE flag "--no-up" help="Do not recreate the container"
+#USAGE flag "--yes" help="Do not ask for confirmation"
+#USAGE complete "profile" run="mise run profile:list"
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/mise-tasks/lib/env.sh"
+cd "$MISE_PROJECT_ROOT"
+
+die() {
+  echo "profile:switch: $*" >&2
+  exit 1
+}
+
+profile=$usage_profile
+dir="profiles/$profile"
+
+# 1. Name and engine.
+[[ $profile =~ ^[a-z0-9][a-z0-9_-]*$ ]] || die "invalid profile name '$profile': use a-z, 0-9, '_' and '-', starting with a letter or digit"
+docker info >/dev/null 2>&1 || die "the Docker engine does not answer"
+
+# 2, 3. Refuse WS_PROFILE in the inputs, resolve the volume names; nothing is written yet.
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+ws_env "$profile" "$tmp" || exit 1
+volumes=$(ws_compose "$tmp" config --format json | jq -r '.volumes[].name') || die "Compose could not resolve the volumes"
+
+# 4. Print the plan.
+reasons=() missing=()
+if [[ -f "$dir/.env" ]]; then
+  echo "Profile: $profile"
+else
+  echo "Profile: $profile (new)"
+  reasons+=("profile '$profile' is new: check the name for a typo")
+fi
+echo "Volumes:"
+for volume in $volumes; do
+  if docker volume inspect "$volume" >/dev/null 2>&1; then
+    echo "  $volume  existing"
+  else
+    echo "  $volume  new"
+    missing+=("$volume")
+  fi
+done
+[[ ${#missing[@]} -eq 0 ]] || reasons+=("volumes will be created: ${missing[*]}")
+if [[ -n $(docker compose -p workstation ps -q --status running) ]]; then
+  active=$(sed -n 's/^WS_PROFILE=//p' .devcontainer/.env 2>/dev/null | tail -n 1)
+  reasons+=("the container is running with profile '${active:-unknown}', and recreating it ends every session and command in it")
+fi
+
+# 5. Confirm.
+if [[ ${#reasons[@]} -gt 0 && ${usage_yes:-false} != true ]]; then
+  printf 'Asking because %s.\n' "${reasons[@]}"
+  [[ -t 0 ]] || die "nobody to answer; nothing changed. Rerun with --yes"
+  read -rp "Continue? [y/N] " answer
+  [[ $answer == [yY]* ]] || die "not confirmed; nothing changed"
+fi
+
+# 6. Profile files.
+mkdir -p "$dir"
+[[ -f "$dir/.env" ]] || cp .devcontainer/profile.env.example "$dir/.env"
+[[ -f "$dir/mise.toml" ]] || cat >"$dir/mise.toml" <<'TOML'
+# mise config of this client, used inside the container.
+# [env]
+# Stops mise with this message while the variable is unset:
+# SF_TARGET_ORG = { required = "set SF_TARGET_ORG in mise.local.toml" }
+# Hides the value in mise output:
+# API_TOKEN = { value = "set in mise.local.toml", redact = true }
+TOML
+
+# 7. Compose env file.
+cp "$tmp" .devcontainer/.env
+
+# 8. Volumes.
+for volume in "${missing[@]}"; do
+  docker volume create "$volume" >/dev/null
+done
+
+# 9. Recreate the container.
+[[ ${usage_no_up:-false} == true ]] || devcontainer up --workspace-folder "$MISE_PROJECT_ROOT" --remove-existing-container
