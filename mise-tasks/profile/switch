@@ -44,12 +44,13 @@ for volume in $volumes; do
   fi
 done
 [[ ${#missing[@]} -eq 0 ]] || reasons+=("volumes will be created: ${missing[*]}")
+container=$(docker compose -p workstation ps -aq)
 running=$(docker compose -p workstation ps -q --status running)
-if [[ -n $running ]]; then
+if [[ -n $container ]]; then
   # The profile the container was created with: its /workspaces/profiles/<profile> mount.
-  active=$(docker inspect "$running" --format '{{range .Mounts}}{{println .Destination}}{{end}}' |
+  active=$(docker inspect "$container" --format '{{range .Mounts}}{{println .Destination}}{{end}}' |
     sed -n 's|^/workspaces/profiles/\([^/]*\)$|\1|p')
-  [[ ${usage_no_up:-false} == true ]] ||
+  [[ ${usage_no_up:-false} == true || -z $running ]] ||
     reasons+=("the container is running with profile '${active:-unknown}', and recreating it ends every session and command in it")
 fi
 
@@ -82,8 +83,8 @@ for volume in "${missing[@]}"; do
 done
 
 # 9. Recreate the container.
-if [[ ${usage_no_up:-false} == true && -n $running ]]; then
-  echo "The running container still has profile '${active:-unknown}'; the env file now names '$profile'."
+if [[ ${usage_no_up:-false} == true && -n $container ]]; then
+  echo "The existing container still has profile '${active:-unknown}'; the env file now names '$profile'."
   echo "Run 'mise run container:up --rebuild' to apply it; plain 'mise run container:up' does not."
 fi
 [[ ${usage_no_up:-false} == true ]] || ws_clean_env devcontainer up --workspace-folder "$MISE_PROJECT_ROOT" --remove-existing-container

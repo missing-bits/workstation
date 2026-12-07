@@ -1,6 +1,3 @@
-# Client checkouts and per-client settings
-/profiles/
-
 # Per-developer configuration
 /.devcontainer/.env
 /.devcontainer/defaults.env

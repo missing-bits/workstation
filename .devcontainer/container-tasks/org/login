@@ -13,5 +13,6 @@ if [[ ${usage_sandbox:-false} == true && ${usage_production:-false} == true ]]; 
 fi
 url=https://test.salesforce.com
 [[ ${usage_production:-false} == true ]] && url=https://login.salesforce.com
+echo "Waiting for the login in the browser..." >&2
 sf_json '.result | "username: \(.username | scrub)", "id: \(.orgId | scrub)"' \
   org login web --alias "$usage_alias" --instance-url "${usage_url:-$url}"

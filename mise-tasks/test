@@ -24,9 +24,12 @@ check() {
 not_writable() { test -f "$1" && ! test -w "$1" && sudo -n test -f "$1" && ! sudo -n test -w "$1"; }
 mounted_writable() { mountpoint -q "$1" && test -w "$1"; }
 
+shopt -s nullglob
 profiles=(/workspaces/profiles/*/)
 profile=${profiles[0]%/}
 check "one profile is mounted" test "${#profiles[@]}" -eq 1
+# `cd ""` succeeds, so the checks below would pass without a profile.
+[[ -n $profile ]] || exit 1
 check "profile directory $profile" cd "$profile"
 cd "$profile" || exit 1
 
