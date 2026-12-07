@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1.14
+# Passwordless sudo from the base image stays: accepted for a local development container,
+# where installing a missing system package matters more than confining vscode.
+FROM mcr.microsoft.com/devcontainers/base:2.2.7-trixie
+
+ADD --checksum=sha256:6f3fd79e95ef42069f7e4b0508a2d41d4f881ed5249b4d8dd9e26330310c828b \
+    https://github.com/jdx/mise/releases/download/v2026.12.4/mise-v2026.12.4-linux-x64.tar.gz \
+    /tmp/mise.tar.gz
+RUN tar -xzf /tmp/mise.tar.gz -C /usr/local/bin --strip-components=2 mise/bin/mise \
+    && rm /tmp/mise.tar.gz \
+    && chsh -s /usr/bin/zsh vscode \
+    && install -d /etc/claude-code \
+    && install -d -o vscode -g vscode /workspaces/profiles
+COPY --chmod=0644 .devcontainer/managed-settings.json /etc/claude-code/managed-settings.json
+
+ENV CLAUDE_CONFIG_DIR=/home/vscode/.claude \
+    NODE_OPTIONS=--dns-result-order=ipv4first \
+    HISTFILE=/home/vscode/.local/state/shell-history/.zsh_history \
+    PATH=/home/vscode/.local/share/mise/shims:$PATH
+
+USER vscode
+# A new named volume takes its owner from the mount point, so each one exists here.
+RUN mkdir -p ~/.sf ~/.sfdx ~/.claude/projects ~/.local/state/shell-history ~/.cache/mise \
+        ~/.vscode-server/extensions ~/.config/mise \
+    && echo 'eval "$(mise activate zsh)"' >> ~/.zshrc
+COPY --chown=vscode:vscode --chmod=0644 mise.container.toml /home/vscode/.config/mise/config.toml
+RUN mise install

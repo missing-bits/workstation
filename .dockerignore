@@ -1,0 +1,4 @@
+# Allowlist: only what the Dockerfile copies enters the build context.
+*
+!mise.container.toml
+!.devcontainer/managed-settings.json

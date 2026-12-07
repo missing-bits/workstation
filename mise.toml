@@ -1,0 +1,7 @@
+# Host tools. Container tools live in mise.container.toml.
+[tools]
+# Exact: the devcontainer CLI runs on it.
+node = "24.23.0"
+# allow_builds: lets install scripts run. 0.91.0 declares none, so it may be droppable.
+"npm:@devcontainers/cli" = { version = "0", allow_builds = true }
+jq = "1"

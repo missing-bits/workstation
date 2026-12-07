@@ -3,6 +3,7 @@
 
 # Per-developer configuration
 /.devcontainer/.env
+/.devcontainer/defaults.env
 *.local.*
 !*.example
 

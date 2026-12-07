@@ -1,0 +1,15 @@
+# Container tools, baked into the image as the global ~/.config/mise/config.toml.
+redactions = ["*_TOKEN", "*_SECRET", "*_PASSWORD"]
+
+[tools]
+java = "temurin-25"
+# Exact: the same runtime as the host pin in mise.toml.
+node = "24.23.0"
+python = "3.14"
+# latest: Salesforce ships weekly and orgs move with it.
+# trust_policy_excludes: pino 9.14.0 was published without the provenance that earlier
+# releases carry, so the trust-downgrade check rejects this dependency of sf.
+"npm:@salesforce/cli" = { version = "latest", trust_policy_excludes = ["pino@9.14.0"] }
+# latest: Claude Code releases often and old versions lose features.
+claude-code = "latest"
+bun = "1"
