@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="List the projects of the profile the running container mounts, one per line"
+#MISE quiet=true
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/mise-tasks/lib/env.sh"
+profile=$(ws_running_profile)
+[[ -n $profile ]] || exit 0
+find "$MISE_PROJECT_ROOT/profiles/$profile" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort

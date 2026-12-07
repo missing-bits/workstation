@@ -40,8 +40,8 @@ asks first when the profile or a volume is new, or when it would recreate a runn
 `project:add` runs `git clone` from the profile directory, so a relative local path resolves from
 there.
 
-Work in the container with `mise run container:shell`, or open the repository in VS Code and choose
-"Reopen in Container". `git push` works from VS Code terminals only, because VS Code forwards the
+Work in the container with `mise run container:shell`, or open a project in VS Code with
+`mise run project:open [project]`. `git push` works from VS Code terminals only, because VS Code forwards the
 host's Git credentials; nothing else does.
 
 ## Log in to an org
@@ -91,6 +91,8 @@ least a day old. Set it in one of these places, then rebuild:
 | host | `profile:list` | lists the profiles |
 | host | `profile:switch <profile> [--no-up] [--yes]` | selects a profile and recreates the container; `--yes` skips the question |
 | host | `project:add <git-url>` | clones into the active profile |
+| host | `project:open [project]` | opens VS Code in the running container on a project of its profile |
+| host | `project:list` | lists the projects of the running container's profile |
 | host | `container:up [--rebuild] [--no-cache]` | starts the container; `--no-cache` implies `--rebuild` |
 | host | `container:shell` | opens a shell in the running container |
 | host | `container:stop` | stops the container |

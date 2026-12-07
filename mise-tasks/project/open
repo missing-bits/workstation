@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+#MISE description="Open VS Code in the running container on a project of its profile"
+#USAGE arg "[project]" help="Project name; optional when the profile has only one"
+#USAGE complete "project" run="mise run project:list"
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/mise-tasks/lib/env.sh"
+
+profile=$(ws_running_profile)
+if [[ -z $profile ]]; then
+  echo "project:open: no running container: run 'mise run container:up'" >&2
+  exit 1
+fi
+mapfile -t projects < <(mise run project:list)
+want=${usage_project:-}
+if [[ -z $want ]]; then
+  case ${#projects[@]} in
+    0) echo "project:open: profile '$profile' has no projects: run 'mise run project:add <git-url>'" >&2; exit 1 ;;
+    1) want=${projects[0]} ;;
+    *) echo "project:open: profile '$profile' has ${#projects[@]} projects, name one: ${projects[*]}" >&2; exit 1 ;;
+  esac
+elif ! printf '%s\n' "${projects[@]}" | grep -qxF -- "$want"; then
+  echo "project:open: profile '$profile' has no project '$want' (has: ${projects[*]:-none})" >&2
+  exit 1
+fi
+
+command -v code >/dev/null || { echo "project:open: 'code' is not on PATH" >&2; exit 1; }
+# On WSL the dev-container URI needs the Windows form of the repository path.
+root=$(wslpath -w "$MISE_PROJECT_ROOT" 2>/dev/null) || root=$MISE_PROJECT_ROOT
+hex=$(printf '%s' "$root" | xxd -p | tr -d '\n')
+code --folder-uri "vscode-remote://dev-container+$hex/workspaces/profiles/$profile/$want"
+echo "project:open: opening /workspaces/profiles/$profile/$want"

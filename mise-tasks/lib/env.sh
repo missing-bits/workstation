@@ -40,3 +40,13 @@ ws_env() {
     done
   } >"$out"
 }
+
+# Prints the profile the running container mounts, from its /workspaces/profiles/<profile> mount.
+# Empty when no container runs. It can differ from .devcontainer/.env after `profile:switch --no-up`.
+ws_running_profile() {
+  local id
+  id=$(docker compose -p workstation ps -q --status running)
+  [[ -n $id ]] || return 0
+  docker inspect "$id" --format '{{range .Mounts}}{{println .Destination}}{{end}}' |
+    sed -n 's|^/workspaces/profiles/\([^/]*\)$|\1|p'
+}
