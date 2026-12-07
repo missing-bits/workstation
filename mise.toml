@@ -5,3 +5,5 @@ node = "24.23.0"
 # allow_builds: lets install scripts run. 0.91.0 declares none, so it may be droppable.
 "npm:@devcontainers/cli" = { version = "0", allow_builds = true }
 jq = "1"
+# latest: the agent CLI moves fast.
+claude-code = "latest"
