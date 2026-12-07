@@ -1,0 +1,10 @@
+{
+  "dockerComposeFile": "compose.yaml",
+  "service": "dev",
+  "workspaceFolder": "/workspaces/profiles",
+  "remoteUser": "vscode",
+  "shutdownAction": "none",
+  "initializeCommand": "bash .devcontainer/initialize.sh",
+  // Callback port of `sf org login web`.
+  "forwardPorts": [1717]
+}

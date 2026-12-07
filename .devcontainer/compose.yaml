@@ -1,0 +1,58 @@
+name: workstation
+
+services:
+  dev:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+      args:
+        MISE_VERSION: "${WS_MISE_VERSION:-latest}"
+    init: true
+    command: sleep infinity
+    restart: unless-stopped
+    # Host network accepted for a local development container: the `sf org login web` callback
+    # and the claude-mem worker on the host are reached over localhost.
+    network_mode: host
+    environment:
+      MISE_ENV: "container${WS_CONTAINER_MISE_ENV:+,${WS_CONTAINER_MISE_ENV}}"
+      MISE_TRUSTED_CONFIG_PATHS: "${WS_CONTAINER_MISE_TRUSTED:-/workspaces}"
+    volumes:
+      - ../profiles/${WS_PROFILE:?run mise run profile:switch}:/workspaces/profiles/${WS_PROFILE}
+      # Read-only, so the container cannot choose which volumes attach next.
+      - type: bind
+        source: ../profiles/${WS_PROFILE}/.env
+        target: /workspaces/profiles/${WS_PROFILE}/.env
+        read_only: true
+        bind:
+          create_host_path: false
+      - sf-config:/home/vscode/.sf
+      - sfdx-config:/home/vscode/.sfdx
+      - claude-home:/home/vscode/.claude
+      - claude-projects:/home/vscode/.claude/projects
+      - shell-history:/home/vscode/.local/state/shell-history
+      - mise-cache:/home/vscode/.cache/mise
+      - vscode-extensions:/home/vscode/.vscode-server/extensions
+
+# External: other projects share them, so `down -v` here must never remove them.
+volumes:
+  sf-config:
+    external: true
+    name: sf-config-${WS_STATE_SF:-${WS_PROFILE}}
+  sfdx-config:
+    external: true
+    name: sfdx-config-${WS_STATE_SF:-${WS_PROFILE}}
+  claude-home:
+    external: true
+    name: claude-home-${WS_STATE_CLAUDE:-default}
+  claude-projects:
+    external: true
+    name: claude-projects-${WS_STATE_CLAUDE_PROJECTS:-${WS_STATE_CLAUDE:-default}}
+  shell-history:
+    external: true
+    name: shell-history-${WS_STATE_SHELL:-default}
+  mise-cache:
+    external: true
+    name: mise-cache
+  vscode-extensions:
+    external: true
+    name: vscode-extensions
