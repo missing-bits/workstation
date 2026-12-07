@@ -3,11 +3,13 @@
 # where installing a missing system package matters more than confining vscode.
 FROM mcr.microsoft.com/devcontainers/base:2.2.7-trixie
 
-ADD --checksum=sha256:6f3fd79e95ef42069f7e4b0508a2d41d4f881ed5249b4d8dd9e26330310c828b \
-    https://github.com/jdx/mise/releases/download/v2026.12.4/mise-v2026.12.4-linux-x64.tar.gz \
-    /tmp/mise.tar.gz
-RUN tar -xzf /tmp/mise.tar.gz -C /usr/local/bin --strip-components=2 mise/bin/mise \
-    && rm /tmp/mise.tar.gz \
+# mise from its install script, unpinned unless MISE_VERSION is given: the developer's choice
+# over a checksummed release. Empty and "latest" are unset, as the script takes the value literally.
+ARG MISE_VERSION
+ADD --chmod=0644 https://mise.run /tmp/mise-install.sh
+RUN case "${MISE_VERSION-}" in ''|latest) unset MISE_VERSION ;; esac \
+    && MISE_INSTALL_PATH=/usr/local/bin/mise sh /tmp/mise-install.sh \
+    && rm /tmp/mise-install.sh \
     && chsh -s /usr/bin/zsh vscode \
     && install -d /etc/claude-code \
     && install -d -o vscode -g vscode /workspaces/profiles
