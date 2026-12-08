@@ -49,10 +49,14 @@ host's Git credentials; nothing else does.
 In a VS Code terminal in the container:
 
 ```sh
-mise run org:login <alias>                # sandbox
-mise run org:login <alias> --production
-mise run org:login <alias> --url <url>    # any other login URL
+mise run org:login -a <alias>                                  # URL from the project
+mise run org:login -a <alias> -r https://test.salesforce.com   # sandbox
 ```
+
+The task takes the flags of `sf org login web`. Without `-r`, `sf` logs in at `sfdcLoginUrl` from
+the project's `sfdx-project.json`, or at production outside a project. The login URL opens in a
+VS Code tab: copy it into the browser profile you want. Do not let VS Code forward port 1717: its
+forward takes the port the login callback needs.
 
 ## Settings
 
@@ -97,7 +101,7 @@ least a day old. Set it in one of these places, then rebuild:
 | host | `container:shell` | opens a shell in the running container |
 | host | `container:stop` | stops the container |
 | host | `test` | checks the running container, changing nothing |
-| container | `org:login <alias> [--sandbox \| --production] [--url <url>]` | logs in through the browser |
+| container | `org:login [sf org login web flags]` | logs in through the browser |
 | container | `org:open <org>` | opens the org in the browser |
 | container | `org:info <org>` | shows alias, username, ID, instance URL and status |
 

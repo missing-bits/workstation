@@ -1,18 +1,27 @@
 #!/usr/bin/env bash
-#MISE description="Log in to an org in the browser (a sandbox unless --production)"
-#USAGE arg "<alias>" help="Alias to save the org under"
-#USAGE flag "--sandbox" help="Log in at https://test.salesforce.com (default)"
-#USAGE flag "--production" help="Log in at https://login.salesforce.com"
-#USAGE flag "--url <url>" help="Log in at this URL, whatever the flags above say"
+#MISE description="Log in to an org: runs `sf org login web` with the flags given"
+#MISE dir="{{cwd}}"
+#USAGE arg "[sf_args]..." help="Flags of `sf org login web`, e.g. -a <alias> -r <login-url>" double_dash="automatic"
 set -euo pipefail
 source "$(dirname "$0")/../lib/sf.sh"
 
-if [[ ${usage_sandbox:-false} == true && ${usage_production:-false} == true ]]; then
-  echo "org:login: --sandbox and --production exclude each other" >&2
-  exit 1
-fi
-url=https://test.salesforce.com
-[[ ${usage_production:-false} == true ]] && url=https://login.salesforce.com
-echo "Waiting for the login in the browser..." >&2
+# VS Code terminals set BROWSER to its helper; its CLI sits beside it. Plain `code` is a wrapper
+# from the base image that finds no CLI, since VS Code leaves remote-cli off PATH.
+code=${BROWSER:-}; code=${code%/helpers/browser.sh}/remote-cli/code
+[[ -x $code ]] || { echo "org:login: run it in a VS Code terminal in the container" >&2; exit 1; }
+
+# The login URL opens as a VS Code tab, to copy into a browser profile of your choice:
+# VS Code's own open/copy prompt broke the OAuth state and the callback failed with a 400.
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+cat >"$dir/browser" <<EOF
+#!/bin/sh
+echo "\$1" >"$dir/login-url"
+exec "$code" "$dir/login-url"
+EOF
+chmod +x "$dir/browser"
+export BROWSER=$dir/browser
+
+echo "Copy the URL from the VS Code tab into a browser and log in there..." >&2
 sf_json '.result | "username: \(.username | scrub)", "id: \(.orgId | scrub)"' \
-  org login web --alias "$usage_alias" --instance-url "${usage_url:-$url}"
+  org login web "$@"
