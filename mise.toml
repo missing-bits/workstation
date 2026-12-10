@@ -2,8 +2,8 @@
 [tools]
 # Exact: the devcontainer CLI runs on it. The same pin is mirrored in mise.container.toml.
 node = "24.23.0"
-# allow_builds: lets install scripts run. 0.91.0 declares none, so it may be droppable.
-"npm:@devcontainers/cli" = { version = "0", allow_builds = true }
+# latest: the host CLI should track the devcontainer spec.
+"npm:@devcontainers/cli" = "latest"
 jq = "1"
 # latest: the agent CLI moves fast.
 claude-code = "latest"
