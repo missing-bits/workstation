@@ -4,5 +4,6 @@
   "workspaceFolder": "/workspaces/profiles",
   "remoteUser": "vscode",
   "shutdownAction": "none",
-  "initializeCommand": "bash .devcontainer/initialize.sh"
+  "initializeCommand": "bash .devcontainer/initialize.sh",
+  "postCreateCommand": "mise install && mise reshim && { ! mise tasks ls | grep -q '^setup:' || mise run 'setup:*'; }"
 }

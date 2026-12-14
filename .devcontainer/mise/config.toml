@@ -1,5 +1,6 @@
-# Container tools, baked into the image as the global ~/.config/mise/config.toml. Optional
-# environments sit beside it as config.<env>.toml, chosen by WS_CONTAINER_MISE_ENV.
+# Container tools, installed in the image's mise system directory; /etc/mise/config.toml in the
+# container. Optional environments sit beside it as config.<env>.toml, chosen by
+# WS_CONTAINER_MISE_ENV and installed in the container (postCreateCommand).
 redactions = ["*_TOKEN", "*_SECRET", "*_PASSWORD"]
 
 [tools]

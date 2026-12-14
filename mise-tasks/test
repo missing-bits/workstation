@@ -39,7 +39,7 @@ for tool in java node python sf claude bun; do
   check "$tool reports a version" env MISE_AUTO_INSTALL=0 SF_SKIP_NEW_VERSION_CHECK=true mise exec -- "$tool" --version
 done
 
-for dir in .sf .sfdx .claude .claude/projects .local/state/shell-history .cache/mise .vscode-server/extensions; do
+for dir in .sf .sfdx .claude .claude/projects .local/state/shell-history .cache/mise .local/share/mise .cache/ms-playwright .vscode-server/extensions; do
   check "~/$dir is a writable mount" mounted_writable "$HOME/$dir"
 done
 

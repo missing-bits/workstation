@@ -7,8 +7,6 @@ services:
       dockerfile: .devcontainer/Dockerfile
       args:
         MISE_VERSION: "${WS_MISE_VERSION:-latest}"
-        # The tools of the optional environments are baked in: a change needs a rebuild.
-        WS_CONTAINER_MISE_ENV: "${WS_CONTAINER_MISE_ENV:-}"
     init: true
     command: sleep infinity
     restart: unless-stopped
@@ -41,7 +39,27 @@ services:
       - claude-home:/home/vscode/.claude
       - claude-projects:/home/vscode/.claude/projects
       - shell-history:/home/vscode/.local/state/shell-history
-      - mise-cache:/home/vscode/.cache/mise
+      # mise config: config.toml plus the optional config.<env>.toml chosen by MISE_ENV.
+      - type: bind
+        source: ./mise
+        target: /etc/mise
+        read_only: true
+      # One volume for mise's cache, the tools of the optional environments and Playwright's browsers.
+      - type: volume
+        source: mise-home
+        target: /home/vscode/.cache/mise
+        volume:
+          subpath: .mise-cache
+      - type: volume
+        source: mise-home
+        target: /home/vscode/.local/share/mise
+        volume:
+          subpath: .mise-share
+      - type: volume
+        source: mise-home
+        target: /home/vscode/.cache/ms-playwright
+        volume:
+          subpath: .playwright-cache
       - vscode-extensions:/home/vscode/.vscode-server/extensions
 
 # External: other projects share them, so `down -v` here must never remove them.
@@ -58,9 +76,9 @@ volumes:
   shell-history:
     external: true
     name: shell-history-${WS_STATE_SHELL:-default}
-  mise-cache:
+  mise-home:
     external: true
-    name: mise-cache
+    name: mise-home
   vscode-extensions:
     external: true
     name: vscode-extensions

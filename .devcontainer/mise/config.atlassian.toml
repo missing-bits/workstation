@@ -1,5 +1,5 @@
 # Optional environment: mcp-atlassian, the Jira and Confluence MCP server for Claude.
-# Enabled by WS_CONTAINER_MISE_ENV=atlassian in the profile .env; needs a rebuild.
+# Enabled by WS_CONTAINER_MISE_ENV=atlassian in the profile .env, at the next profile:switch.
 # URLs and tokens come from the developer's mise.local.toml, never from this file.
 
 [tools]
