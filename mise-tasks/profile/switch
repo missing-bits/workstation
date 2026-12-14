@@ -24,7 +24,11 @@ docker info >/dev/null 2>&1 || die "the Docker engine does not answer"
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 ws_env "$profile" "$tmp" || exit 1
-volumes=$(ws_compose "$tmp" config --format json | jq -r '.volumes[].name') || die "Compose could not resolve the volumes"
+config=$(ws_compose "$tmp" config --format json) || die "Compose could not resolve the volumes"
+volumes=$(jq -r '.volumes[].name' <<<"$config")
+# "<volume> <directory>" of each subpath mount: Docker mounts a subpath only when it exists.
+subpaths=$(jq -r '.volumes as $v | .services[].volumes[] | select(.volume.subpath)
+  | "\($v[.source].name) \(.volume.subpath)"' <<<"$config")
 
 # 4. Print the plan.
 reasons=() missing=()
@@ -81,6 +85,17 @@ cp "$tmp" .devcontainer/.env
 for volume in "${missing[@]}"; do
   docker volume create "$volume" >/dev/null
 done
+
+# 8b. Subpath directories, in existing volumes too, owned by vscode (uid 1000) like the image's
+# mount points: a subpath mount gets no copy of the image's directory. The base image is pulled
+# for the build anyway.
+image=$(sed -n 's/^FROM //p' .devcontainer/Dockerfile | head -n 1)
+while read -r volume subpath; do
+  [[ -n $volume ]] || continue
+  docker run --rm --user 0 -v "$volume:/v" "$image" \
+    sh -c 'mkdir -p "/v/$1" && chown 1000:1000 "/v/$1"' _ "$subpath" ||
+    die "could not create $subpath in volume $volume"
+done <<<"$subpaths"
 
 # 9. Recreate the container.
 if [[ ${usage_no_up:-false} == true && -n $container ]]; then

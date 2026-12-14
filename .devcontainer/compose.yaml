@@ -25,8 +25,17 @@ services:
         read_only: true
         bind:
           create_host_path: false
-      - sf-config:/home/vscode/.sf
-      - sfdx-config:/home/vscode/.sfdx
+      # One volume for both sf directories; profile:switch creates them, as a subpath must exist.
+      - type: volume
+        source: sf-home
+        target: /home/vscode/.sf
+        volume:
+          subpath: .sf
+      - type: volume
+        source: sf-home
+        target: /home/vscode/.sfdx
+        volume:
+          subpath: .sfdx
       - claude-home:/home/vscode/.claude
       - claude-projects:/home/vscode/.claude/projects
       - shell-history:/home/vscode/.local/state/shell-history
@@ -35,12 +44,9 @@ services:
 
 # External: other projects share them, so `down -v` here must never remove them.
 volumes:
-  sf-config:
+  sf-home:
     external: true
-    name: sf-config-${WS_STATE_SF:-${WS_PROFILE}}
-  sfdx-config:
-    external: true
-    name: sfdx-config-${WS_STATE_SF:-${WS_PROFILE}}
+    name: sf-home-${WS_STATE_SF:-${WS_PROFILE}}
   claude-home:
     external: true
     name: claude-home-${WS_STATE_CLAUDE:-default}

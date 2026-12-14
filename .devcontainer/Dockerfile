@@ -22,7 +22,7 @@ ENV CLAUDE_CONFIG_DIR=/home/vscode/.claude \
 
 USER vscode
 # A new named volume takes its owner from the mount point, so each one exists here.
-RUN mkdir -p ~/.sf ~/.sfdx ~/.claude/projects ~/.local/state/shell-history ~/.cache/mise \
+RUN mkdir -p ~/.claude/projects ~/.local/state/shell-history ~/.cache/mise \
         ~/.vscode-server/extensions ~/.config/mise \
     && echo 'eval "$(mise activate zsh)"' >> ~/.zshrc
 COPY --chown=vscode:vscode --chmod=0644 mise.container.toml /home/vscode/.config/mise/config.toml
