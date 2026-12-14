@@ -16,6 +16,8 @@ services:
     environment:
       MISE_ENV: "container${WS_CONTAINER_MISE_ENV:+,${WS_CONTAINER_MISE_ENV}}"
       MISE_TRUSTED_CONFIG_PATHS: "${WS_CONTAINER_MISE_TRUSTED:-/workspaces}"
+      # The mounted profile, for config that points into /workspaces/profiles/<profile>/.
+      WS_PROFILE: "${WS_PROFILE}"
     volumes:
       - ../profiles/${WS_PROFILE:?run mise run profile:switch}:/workspaces/profiles/${WS_PROFILE}
       # Read-only, so the container cannot choose which volumes attach next.

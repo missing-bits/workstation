@@ -1,0 +1,78 @@
+# Optional environment: Hindsight memory for Claude Code, against a Hindsight server on the host.
+# Enabled by WS_CONTAINER_MISE_ENV=hindsight in the profile .env, at the next profile:switch.
+# Nothing is global: the profile brings the server (.mcp.json) and the config (hindsight.json),
+# each project its hooks (`mise run hindsight:enable`). See the README.
+
+[tools]
+# Pinned: run from here, not from ~/.hindsight/coding-agents, the plugin never updates itself.
+"npm:@vectorize-io/hindsight-coding-agents" = "0.9.1"
+
+[env]
+# Here, not in the profile's mise.toml: a global task sees a parent directory's [env] only when the
+# directory it runs in has a mise.toml of its own (mise 2026.12.7).
+HINDSIGHT_CONFIG = "/workspaces/profiles/{{env.WS_PROFILE}}/hindsight.json"
+
+# [tasks] entries, not file tasks: they exist only where this environment is on. dir: the caller's
+# directory, so Hindsight sees the project it serves; raw keeps stdin and stdout untouched.
+# readlink -f: the package is a symlink in mise's install, and its scripts start only when run by
+# their real path (their main-module check compares it with import.meta.url).
+[tasks."mcp:hindsight"]
+description = "Hindsight MCP server over stdio, started by the profile's .mcp.json"
+dir = "{{cwd}}"
+env = { HINDSIGHT_MCP_HARNESS = "claude-code" }
+run = '''
+pkg=$(readlink -f "$(mise where npm:@vectorize-io/hindsight-coding-agents)/node_modules/@vectorize-io/hindsight-coding-agents")
+exec node "$pkg/dist/mcp-server.js"
+'''
+raw = true
+quiet = true
+
+[tasks."hindsight:hook"]
+description = "Run one Hindsight hook of Claude Code; the project's .claude/settings.local.json calls it"
+usage = '''
+arg "<event>" help="Claude Code event" {
+  choices "sessionstart" "prompt" "stop"
+}
+'''
+dir = "{{cwd}}"
+run = '''
+case $usage_event in
+  sessionstart) hook=claude-sessionstart-hook.js ;;
+  prompt) hook=claude-hook.js ;;
+  stop) hook=claude-stop-hook.js ;;
+esac
+pkg=$(readlink -f "$(mise where npm:@vectorize-io/hindsight-coding-agents)/node_modules/@vectorize-io/hindsight-coding-agents")
+exec node "$pkg/dist/$hook"
+'''
+raw = true
+quiet = true
+
+[tasks."hindsight:enable"]
+description = "Add the Hindsight hooks to this project's .claude/settings.local.json, kept out of git"
+dir = "{{cwd}}"
+shell = "bash -c"
+quiet = true
+run = '''
+set -euo pipefail
+[[ -f $HINDSIGHT_CONFIG ]] ||
+  echo "hindsight:enable: $HINDSIGHT_CONFIG is missing; create it, as the README shows" >&2
+file=.claude/settings.local.json
+mkdir -p .claude
+[[ -f $file ]] || echo '{}' >"$file"
+# Replaces earlier Hindsight entries and keeps every other hook.
+jq '
+  def entry($event; $timeout): {hooks: [{type: "command", command: "mise run hindsight:hook \($event)", timeout: $timeout}]};
+  def own: any(.hooks[]?; (.command // "") | startswith("mise run hindsight:hook"));
+  .hooks //= {}
+  | .hooks.SessionStart = ([.hooks.SessionStart[]? | select(own | not)] + [entry("sessionstart"; 30)])
+  | .hooks.UserPromptSubmit = ([.hooks.UserPromptSubmit[]? | select(own | not)] + [entry("prompt"; 30)])
+  | .hooks.Stop = ([.hooks.Stop[]? | select(own | not)] + [entry("stop"; 60)])
+' "$file" >"$file.tmp" && mv "$file.tmp" "$file"
+echo "hooks written to $PWD/$file"
+# Local to this clone, so the client's repository does not change.
+if git rev-parse --git-dir >/dev/null 2>&1 && ! git check-ignore -q "$file"; then
+  echo "/$(git rev-parse --show-prefix)$file" >>"$(git rev-parse --git-path info/exclude)"
+  echo "$file added to .git/info/exclude"
+fi
+echo "Start a new Claude session; check that HINDSIGHT_CONFIG's optInPaths covers this project."
+'''
