@@ -12,7 +12,9 @@ RUN case "${MISE_VERSION-}" in ''|latest) unset MISE_VERSION ;; esac \
     && rm /tmp/mise-install.sh \
     && chsh -s /usr/bin/zsh vscode \
     && install -d /etc/claude-code \
-    && install -d -o vscode -g vscode /workspaces/profiles
+    && install -d -o vscode -g vscode /workspaces/profiles \
+    && rm /etc/apt/apt.conf.d/docker-clean \
+    && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' >/etc/apt/apt.conf.d/keep-cache
 COPY --chmod=0644 .devcontainer/managed-settings.json /etc/claude-code/managed-settings.json
 
 ENV CLAUDE_CONFIG_DIR=/home/vscode/.claude \
@@ -31,10 +33,15 @@ RUN mkdir -p ~/.claude/projects ~/.local/state/shell-history ~/.cache/mise \
 COPY --chown=vscode:vscode --chmod=0644 .devcontainer/mise/config.toml /home/vscode/.config/mise/config.toml
 RUN --mount=type=cache,target=/home/vscode/.cache/mise,uid=1000,gid=1000 \
     MISE_ENV=container mise install
-# Every optional config.<env>.toml; only the chosen environments install.
+# Every optional config.<env>.toml; only the chosen environments install. Their system packages
+# (apt, through sudo) and Python packages (uv) are cached too; apt keeps its downloads because
+# docker-clean is gone above.
 COPY --chown=vscode:vscode --chmod=a+rX .devcontainer/mise/ /home/vscode/.config/mise/
 ARG WS_CONTAINER_MISE_ENV
 RUN --mount=type=cache,target=/home/vscode/.cache/mise,uid=1000,gid=1000 \
+    --mount=type=cache,target=/home/vscode/.cache/uv,uid=1000,gid=1000 \
+    --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
     [ -z "$WS_CONTAINER_MISE_ENV" ] || MISE_ENV="container,$WS_CONTAINER_MISE_ENV" mise install
 # Global tasks, after the tools so that editing a task keeps that layer. lib/ stays
 # non-executable, or mise would list it as a task.
