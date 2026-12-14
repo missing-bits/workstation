@@ -37,6 +37,8 @@ cd "$profile" || exit 1
 # A missing tool fails the check instead of being installed, and sf caches no update check.
 for tool in java node python sf claude bun; do
   check "$tool reports a version" env MISE_AUTO_INSTALL=0 SF_SKIP_NEW_VERSION_CHECK=true mise exec -- "$tool" --version
+  # Without mise activation, as hooks and non-interactive processes see it: the image PATH's shims.
+  check "$tool is on the image PATH" command -v "$tool"
 done
 
 for dir in .sf .sfdx .claude .claude/projects .local/state/shell-history .cache/mise .local/share/mise .cache/ms-playwright .vscode-server/extensions; do

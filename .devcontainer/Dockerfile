@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/root/.cache/mise \
 ENV CLAUDE_CONFIG_DIR=/home/vscode/.claude \
     NODE_OPTIONS=--dns-result-order=ipv4first \
     HISTFILE=/home/vscode/.local/state/shell-history/.zsh_history \
-    PATH=/home/vscode/.local/share/mise/shims:$PATH
+    PATH=/home/vscode/.local/share/mise/shims:/usr/local/share/mise/shims:$PATH
 
 USER vscode
 # A new named volume takes its owner from the mount point, so each one exists here; a subpath
