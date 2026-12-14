@@ -26,7 +26,9 @@ RUN mkdir -p ~/.sf ~/.sfdx ~/.claude/projects ~/.local/state/shell-history ~/.ca
         ~/.vscode-server/extensions ~/.config/mise \
     && echo 'eval "$(mise activate zsh)"' >> ~/.zshrc
 COPY --chown=vscode:vscode --chmod=0644 mise.container.toml /home/vscode/.config/mise/config.toml
-RUN mise install
+# The cache mount keeps downloads between builds and stays out of the image; at run time
+# ~/.cache/mise is the mise-cache volume.
+RUN --mount=type=cache,target=/home/vscode/.cache/mise,uid=1000,gid=1000 mise install
 # Global tasks, after the tools so that editing a task keeps that layer. lib/ stays
 # non-executable, or mise would list it as a task.
 COPY --chown=vscode:vscode --chmod=0755 .devcontainer/container-tasks/org /home/vscode/.config/mise/tasks/org
