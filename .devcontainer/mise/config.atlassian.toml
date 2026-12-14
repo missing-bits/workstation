@@ -1,0 +1,28 @@
+# Optional environment: mcp-atlassian, the Jira and Confluence MCP server for Claude.
+# Enabled by WS_CONTAINER_MISE_ENV=atlassian in the profile .env; needs a rebuild.
+# URLs and tokens come from the developer's mise.local.toml, never from this file.
+
+[tools]
+# The pipx backend installs through uv when it is present; the container has no pipx.
+uv = "latest"
+"pipx:mcp-atlassian" = "latest"
+
+# A [tasks] entry, not a file task: it exists only where this environment is on.
+# raw keeps stdio untouched for the protocol.
+[tasks."mcp:atlassian"]
+# The caller's directory: a global task otherwise runs in ~ and misses the project's env.
+dir = "{{cwd}}"
+description = "Jira and Confluence MCP server over stdio, started by a project's .mcp.json"
+# Read-only unless JIRA_READ_ONLY_MODE = "false" in mise.local.toml; covers Confluence too.
+# Any other value, empty included, keeps the flag.
+run = 'mcp-atlassian $([ "${JIRA_READ_ONLY_MODE:-}" = false ] || echo --read-only)'
+raw = true
+quiet = true
+
+[tasks."mcp:atlassian".env]
+# Required here, not in [env]: a missing value fails only this task, not every `mise run`.
+JIRA_URL = { required = "set JIRA_URL in mise.local.toml" }
+JIRA_USERNAME = { required = "set JIRA_USERNAME in mise.local.toml" }
+JIRA_API_TOKEN = { required = "set JIRA_API_TOKEN in mise.local.toml" }
+# Confluence stays optional: the server turns it on only when CONFLUENCE_URL is set
+# (with CONFLUENCE_USERNAME and CONFLUENCE_API_TOKEN, also from mise.local.toml).

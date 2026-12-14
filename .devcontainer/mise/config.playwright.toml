@@ -19,6 +19,8 @@ PLAYWRIGHT_MCP_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebK
 # A [tasks] entry, not a file task: it exists only where this environment is on, while a file in
 # ~/.config/mise/tasks/ would show in every container. raw keeps stdio untouched for the protocol.
 [tasks."mcp:playwright"]
+# The caller's directory: a global task otherwise runs in ~ and misses the project's env.
+dir = "{{cwd}}"
 description = "Playwright MCP server over stdio, started by a project's .mcp.json"
 run = "playwright mcp"
 raw = true
