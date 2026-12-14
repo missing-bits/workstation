@@ -1,6 +1,6 @@
-# Host tools. Container tools live in mise.container.toml.
+# Host tools. Container tools live in .devcontainer/mise/.
 [tools]
-# Exact: the devcontainer CLI runs on it. The same pin is mirrored in mise.container.toml.
+# Exact: the devcontainer CLI runs on it. The same pin is mirrored in .devcontainer/mise/config.toml.
 node = "24.23.0"
 # latest: the host CLI should track the devcontainer spec.
 "npm:@devcontainers/cli" = "latest"

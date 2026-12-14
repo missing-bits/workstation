@@ -1,4 +1,5 @@
-# Container tools, baked into the image as the global ~/.config/mise/config.toml.
+# Container tools, baked into the image as the global ~/.config/mise/config.toml. Optional
+# environments sit beside it as config.<env>.toml, chosen by WS_CONTAINER_MISE_ENV.
 redactions = ["*_TOKEN", "*_SECRET", "*_PASSWORD"]
 
 [tools]
