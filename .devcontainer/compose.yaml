@@ -2,6 +2,8 @@ name: workstation
 
 services:
   dev:
+    # Tasks find the container through the Compose project, not this name.
+    container_name: workstation-${WS_PROFILE}
     build:
       context: ..
       dockerfile: .devcontainer/Dockerfile

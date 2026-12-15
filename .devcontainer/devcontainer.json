@@ -1,4 +1,5 @@
 {
+  "name": "Workstation Devcontainer",
   "dockerComposeFile": "compose.yaml",
   "service": "dev",
   "workspaceFolder": "/workspaces/profiles",
