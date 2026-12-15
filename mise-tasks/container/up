@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
 #MISE description="Start the workstation container"
-#USAGE flag "--rebuild" help="Build the image and recreate the container"
-#USAGE flag "--no-cache" help="Rebuild without cached layers (implies --rebuild)"
 set -euo pipefail
 source "$MISE_PROJECT_ROOT/mise-tasks/lib/env.sh"
+# The rebuild flags moved to container:rebuild; an old call must not start without building.
+[[ $# -eq 0 ]] || { echo "container:up takes no arguments; to rebuild, run 'mise run container:rebuild'" >&2; exit 1; }
 
-# `up` builds the image itself once the old container is removed.
-args=()
-[[ ${usage_rebuild:-false} != true && ${usage_no_cache:-false} != true ]] || args+=(--remove-existing-container)
-[[ ${usage_no_cache:-false} != true ]] || args+=(--build-no-cache)
-ws_clean_env devcontainer up --workspace-folder "$MISE_PROJECT_ROOT" "${args[@]}"
+ws_clean_env devcontainer up --workspace-folder "$MISE_PROJECT_ROOT"

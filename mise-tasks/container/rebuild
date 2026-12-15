@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#MISE description="Build the image and recreate the workstation container"
+#USAGE flag "--no-cache" help="Build without cached layers"
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/mise-tasks/lib/env.sh"
+
+# `up` builds the image itself once the old container is removed.
+args=(--remove-existing-container)
+[[ ${usage_no_cache:-false} != true ]] || args+=(--build-no-cache)
+ws_clean_env devcontainer up --workspace-folder "$MISE_PROJECT_ROOT" "${args[@]}"

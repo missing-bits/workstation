@@ -60,7 +60,7 @@ flags of `sf org login web`. Logins, `org:open`, `org:info` and where the logins
   config runs without a prompt. `WS_CONTAINER_MISE_TRUSTED` narrows this.
 
 `profile:switch --no-up` changes the env file but leaves the container alone. To apply the switch to
-an existing container, run `mise run container:up --rebuild`. Plain `container:up` and "Reopen in
+an existing container, run `mise run container:rebuild`. Plain `container:up` and "Reopen in
 Container" do not apply it.
 
 ## Optional mise environments
@@ -80,8 +80,8 @@ A value in the profile's `mise.local.toml` reaches these tasks only in a project
 ## Updating
 
 ```sh
-mise run container:up --rebuild              # reuses cached layers
-mise run container:up --rebuild --no-cache   # refreshes mise, sf and Claude Code
+mise run container:rebuild              # reuses cached layers
+mise run container:rebuild --no-cache   # refreshes mise, sf and Claude Code
 ```
 
 A rebuild removes the old container before it builds, so a failed build leaves you without one.
@@ -103,7 +103,8 @@ least a day old. Set it in one of these places, then rebuild:
 | host | `project:add <git-url>` | clones into the active profile |
 | host | `project:open [project]` | opens VS Code in the running container on a project of its profile |
 | host | `project:list` | lists the projects of the running container's profile |
-| host | `container:up [--rebuild] [--no-cache]` | starts the container; `--no-cache` implies `--rebuild` |
+| host | `container:up` | starts the container |
+| host | `container:rebuild [--no-cache]` | builds the image and recreates the container |
 | host | `container:shell` | opens a shell in the running container |
 | host | `container:stop` | stops the container |
 | host | `test` | checks the running container, changing nothing |

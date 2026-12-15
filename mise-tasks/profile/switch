@@ -100,6 +100,6 @@ done <<<"$subpaths"
 # 9. Recreate the container.
 if [[ ${usage_no_up:-false} == true && -n $container ]]; then
   echo "The existing container still has profile '${active:-unknown}'; the env file now names '$profile'."
-  echo "Run 'mise run container:up --rebuild' to apply it; plain 'mise run container:up' does not."
+  echo "Run 'mise run container:rebuild' to apply it; plain 'mise run container:up' does not."
 fi
 [[ ${usage_no_up:-false} == true ]] || ws_clean_env devcontainer up --workspace-folder "$MISE_PROJECT_ROOT" --remove-existing-container
