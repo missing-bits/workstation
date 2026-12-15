@@ -48,6 +48,11 @@ services:
         source: ./mise
         target: /etc/mise
         read_only: true
+      # Global tasks. lib/ stays non-executable, or mise would list it as a task.
+      - type: bind
+        source: ./container-tasks
+        target: /home/vscode/.config/mise/tasks
+        read_only: true
       # One volume for mise's cache, the tools of the optional environments and Playwright's browsers.
       - type: volume
         source: mise-home
