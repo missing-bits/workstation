@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#MISE description="Set Claude's status line to ccstatusline, keeping a layout or command of your own"
+#USAGE flag "--reset" help="Overwrite the layout and statusLine with the repo's"
+set -euo pipefail
+
+# ~/.claude is a volume and ~/.config is not, so the layout lives there and is passed explicitly.
+config=~/.claude/ccstatusline/settings.json
+settings=~/.claude/settings.json
+command="ccstatusline --config $config"
+reset=${usage_reset:-false}
+
+if [[ ! -f $config || $reset == true ]]; then
+  mkdir -p "${config%/*}"
+  cp /usr/local/share/workstation/claude/statusline.json "$config"
+  echo "setup:claude:statusline: layout written to $config"
+fi
+
+[[ -f $settings ]] || echo '{}' >"$settings"
+# Another command in statusLine is the developer's own: left alone unless --reset.
+current=$(jq -r '.statusLine.command // ""' "$settings")
+if [[ -n $current && $current != *ccstatusline* && $reset != true ]]; then
+  echo "setup:claude:statusline: statusLine runs your own command; kept"
+  exit 0
+fi
+# cat >, not mv: keeps the file's mode and any symlink.
+new=$(jq --arg c "$command" '.statusLine = {type: "command", command: $c}' "$settings")
+cat >"$settings" <<<"$new"
+echo "setup:claude:statusline: statusLine runs ccstatusline"

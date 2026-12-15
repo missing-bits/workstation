@@ -53,6 +53,11 @@ services:
         source: ./container-tasks
         target: /home/vscode/.config/mise/tasks
         read_only: true
+      # Claude config from the repo: the status line layout setup:claude:statusline copies.
+      - type: bind
+        source: ./claude
+        target: /usr/local/share/workstation/claude
+        read_only: true
       # One volume for mise's cache, the tools of the optional environments and Playwright's browsers.
       - type: volume
         source: mise-home

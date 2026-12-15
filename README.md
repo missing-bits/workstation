@@ -111,6 +111,7 @@ least a day old. Set it in one of these places, then rebuild:
 | container | `org:login [sf org login web flags]` | logs in through the browser |
 | container | `org:open <org>` | opens the org in the browser |
 | container | `org:info <org>` | shows alias, username, ID, instance URL and status |
+| container | `setup:claude:statusline [--reset]` | sets the status line to ccstatusline with the layout from `.devcontainer/claude/statusline.json`, keeping your own; runs in a new container |
 
 ## Stop and remove
 

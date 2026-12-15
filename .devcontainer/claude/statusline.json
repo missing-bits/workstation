@@ -1,0 +1,119 @@
+{
+  "version": 4,
+  "lines": [
+    [
+      {
+        "id": "1",
+        "type": "model",
+        "color": "cyan"
+      },
+      {
+        "id": "e02fa439-1f97-4322-9a62-6bfbe1ec1d91",
+        "type": "separator"
+      },
+      {
+        "id": "64542a77-9e56-4e09-b48a-631b8ba58828",
+        "type": "thinking-effort"
+      },
+      {
+        "id": "2",
+        "type": "separator"
+      },
+      {
+        "id": "ctxlen-label",
+        "type": "custom-text",
+        "customText": "ctx:",
+        "color": "yellow"
+      },
+      {
+        "id": "ctxlen-count",
+        "type": "context-length",
+        "color": "yellow",
+        "bold": true,
+        "rawValue": true,
+        "merge": "no-padding"
+      }
+    ],
+    [
+      {
+        "id": "850f58d8-d28d-48da-ba2b-2fe0601dc30e",
+        "type": "tokens-input"
+      },
+      {
+        "id": "30237a5d-991c-4878-83fa-962354949d01",
+        "type": "separator"
+      },
+      {
+        "id": "90180271-e222-42ee-9859-0a779413f8ec",
+        "type": "tokens-output"
+      },
+      {
+        "id": "d951769e-df64-49e7-b401-d2a17f7e5e0d",
+        "type": "separator"
+      },
+      {
+        "id": "7191e1d8-7f35-45b4-9db3-27fc2b383516",
+        "type": "tokens-total"
+      },
+      {
+        "id": "8ef27f54-50ec-47c2-97e3-2cde9be8a6c8",
+        "type": "separator"
+      },
+      {
+        "id": "d5595a7e-ad79-4f3a-883e-18b20951c348",
+        "type": "reset-timer",
+        "metadata": {
+          "display": "time"
+        },
+        "rawValue": false
+      },
+      {
+        "id": "sep-cost",
+        "type": "separator"
+      },
+      {
+        "id": "5",
+        "type": "session-cost",
+        "color": "magenta",
+        "rawValue": false
+      }
+    ],
+    [
+      {
+        "id": "cwd",
+        "type": "current-working-dir",
+        "color": "blue",
+        "metadata": {
+          "abbreviateHome": "true"
+        }
+      },
+      {
+        "id": "sep-branch",
+        "type": "separator"
+      },
+      {
+        "id": "git-branch",
+        "type": "git-branch",
+        "color": "green"
+      }
+    ]
+  ],
+  "flexMode": "full-minus-40",
+  "compactThreshold": 60,
+  "colorLevel": 2,
+  "defaultSeparator": " ",
+  "inheritSeparatorColors": false,
+  "globalBold": false,
+  "powerline": {
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [],
+    "endCaps": [],
+    "autoAlign": false
+  }
+}

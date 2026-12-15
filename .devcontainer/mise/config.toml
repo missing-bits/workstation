@@ -13,3 +13,4 @@ python = "3.14"
 # latest: Claude Code releases often and old versions lose features.
 claude-code = "latest"
 bun = "1"
+"npm:ccstatusline" = "2"

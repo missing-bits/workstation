@@ -14,5 +14,5 @@
     }
   },
   "initializeCommand": "bash .devcontainer/initialize.sh",
-  "postCreateCommand": "mise install && mise reshim && { ! mise tasks ls | grep -q '^setup:' || mise run 'setup:*'; }"
+  "postCreateCommand": "mise install && mise reshim && mise run 'setup:**'"
 }
