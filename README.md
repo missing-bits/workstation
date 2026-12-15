@@ -77,48 +77,13 @@ Container" do not apply it.
 it and the new container installs their tools (`postCreateCommand`). Each is a file in
 `.devcontainer/mise/`:
 
-- `playwright`: Playwright with headless Chromium; a project's `.mcp.json` starts `mise run
-  mcp:playwright`.
-- `atlassian`: mcp-atlassian as three servers for a project's `.mcp.json` to pick:
-  `mise run mcp:jira`, `mise run mcp:confluence`, or `mise run mcp:atlassian` for both. Each is
-  read-only unless its own `JIRA_READ_ONLY_MODE`, `CONFLUENCE_READ_ONLY_MODE` or
-  `ATLASSIAN_READ_ONLY_MODE` is `"false"`; the three are independent. Put `JIRA_URL`,
-  `JIRA_USERNAME`, `JIRA_API_TOKEN` and the `CONFLUENCE_` equivalents in `mise.local.toml`.
-- `hindsight`: Hindsight memory for Claude Code against your Hindsight server on the host, set up
-  below.
+- `playwright`: Playwright with headless Chromium and its MCP server: [docs/playwright.md](docs/playwright.md).
+- `atlassian`: Jira and Confluence MCP servers, read-only by default: [docs/atlassian.md](docs/atlassian.md).
+- `hindsight`: Hindsight memory for Claude Code against your server on the host:
+  [docs/hindsight.md](docs/hindsight.md).
 
 A value in the profile's `mise.local.toml` reaches these tasks only in a project that has a
 `mise.toml` of its own (mise 2026.12.7); otherwise put it in the project's `mise.local.toml`.
-
-### Hindsight
-
-Nothing is installed globally: the profile turns it on for its projects, each project adds its hooks.
-
-1. Add `hindsight` to `WS_CONTAINER_MISE_ENV` and run `profile:switch`.
-2. `profiles/<profile>/hindsight.json`, the plugin's config; only the paths listed are remembered:
-
-   ```json
-   {
-     "serverMode": "self-hosted",
-     "apiUrl": "http://127.0.0.1:8888",
-     "optInOnly": true,
-     "optInPaths": ["/workspaces/profiles/<profile>/<project>"],
-     "retainTags": ["project:{gitProject}"]
-   }
-   ```
-
-3. `profiles/<profile>/.mcp.json`, read by Claude Code in every project below it:
-
-   ```json
-   { "mcpServers": { "hindsight": { "type": "stdio", "command": "mise", "args": ["run", "mcp:hindsight"] } } }
-   ```
-
-4. In each project: `mise run hindsight:enable`. It adds the hooks to `.claude/settings.local.json`
-   and keeps that file out of git through `.git/info/exclude`. Then start a new Claude session.
-
-The server has no authentication and its extraction runs on your Claude subscription: list a
-client's project only when that is acceptable. To turn Hindsight off for a project, run
-`mise run hindsight:disable` there; it keeps every other hook.
 
 ## Updating
 
