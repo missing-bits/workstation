@@ -79,9 +79,11 @@ it and the new container installs their tools (`postCreateCommand`). Each is a f
 
 - `playwright`: Playwright with headless Chromium; a project's `.mcp.json` starts `mise run
   mcp:playwright`.
-- `atlassian`: mcp-atlassian, read-only unless `JIRA_READ_ONLY_MODE = "false"`; a project's
-  `.mcp.json` starts `mise run mcp:atlassian`. It needs `JIRA_URL`, `JIRA_USERNAME` and
-  `JIRA_API_TOKEN` in `mise.local.toml`.
+- `atlassian`: mcp-atlassian as three servers for a project's `.mcp.json` to pick:
+  `mise run mcp:jira`, `mise run mcp:confluence`, or `mise run mcp:atlassian` for both. Each is
+  read-only unless its own `JIRA_READ_ONLY_MODE`, `CONFLUENCE_READ_ONLY_MODE` or
+  `ATLASSIAN_READ_ONLY_MODE` is `"false"`; the three are independent. Put `JIRA_URL`,
+  `JIRA_USERNAME`, `JIRA_API_TOKEN` and the `CONFLUENCE_` equivalents in `mise.local.toml`.
 - `hindsight`: Hindsight memory for Claude Code against your Hindsight server on the host, set up
   below.
 

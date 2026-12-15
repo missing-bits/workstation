@@ -1,26 +1,61 @@
 # Optional environment: mcp-atlassian, the Jira and Confluence MCP server for Claude.
 # Enabled by WS_CONTAINER_MISE_ENV=atlassian in the profile .env, at the next profile:switch.
 # URLs and tokens come from the developer's mise.local.toml, never from this file.
+# Three servers from one tool, for a project's .mcp.json to pick: mcp:jira, mcp:confluence, and
+# mcp:atlassian for both. Each is read-only unless its own <NAME>_READ_ONLY_MODE = "false";
+# any other value, empty included, keeps --read-only. The three switches are independent.
 
 [tools]
 # The pipx backend installs through uv when it is present; the container has no pipx.
 uv = "latest"
 "pipx:mcp-atlassian" = "latest"
 
-# A [tasks] entry, not a file task: it exists only where this environment is on.
-# raw keeps stdio untouched for the protocol.
-[tasks."mcp:atlassian"]
-# The caller's directory: a global task otherwise runs in ~ and misses the project's env.
+# [tasks] entries, not file tasks: they exist only where this environment is on. dir: the caller's
+# directory, as a global task otherwise runs in ~ and misses the project's env. raw keeps stdio
+# untouched for the protocol. Required values sit in each task's env, not in [env]: a missing one
+# fails only that task, not every `mise run`.
+
+[tasks."mcp:jira"]
+description = "Jira MCP server over stdio, started by a project's .mcp.json"
 dir = "{{cwd}}"
+# The server turns on each service whose URL it sees: Confluence's variables are cleared here.
+run = '''
+exec env -u CONFLUENCE_URL -u CONFLUENCE_USERNAME -u CONFLUENCE_API_TOKEN -u CONFLUENCE_PERSONAL_TOKEN \
+  mcp-atlassian $([ "${JIRA_READ_ONLY_MODE:-}" = false ] || echo --read-only)
+'''
+raw = true
+quiet = true
+
+[tasks."mcp:jira".env]
+JIRA_URL = { required = "set JIRA_URL in mise.local.toml" }
+JIRA_USERNAME = { required = "set JIRA_USERNAME in mise.local.toml" }
+JIRA_API_TOKEN = { required = "set JIRA_API_TOKEN in mise.local.toml" }
+
+[tasks."mcp:confluence"]
+description = "Confluence MCP server over stdio, started by a project's .mcp.json"
+dir = "{{cwd}}"
+# Jira's variables are cleared, so only Confluence turns on.
+run = '''
+exec env -u JIRA_URL -u JIRA_USERNAME -u JIRA_API_TOKEN -u JIRA_PERSONAL_TOKEN \
+  mcp-atlassian $([ "${CONFLUENCE_READ_ONLY_MODE:-}" = false ] || echo --read-only)
+'''
+raw = true
+quiet = true
+
+[tasks."mcp:confluence".env]
+CONFLUENCE_URL = { required = "set CONFLUENCE_URL in mise.local.toml" }
+CONFLUENCE_USERNAME = { required = "set CONFLUENCE_USERNAME in mise.local.toml" }
+CONFLUENCE_API_TOKEN = { required = "set CONFLUENCE_API_TOKEN in mise.local.toml" }
+
+[tasks."mcp:atlassian"]
 description = "Jira and Confluence MCP server over stdio, started by a project's .mcp.json"
-# Read-only unless JIRA_READ_ONLY_MODE = "false" in mise.local.toml; covers Confluence too.
-# Any other value, empty included, keeps the flag.
-run = 'mcp-atlassian $([ "${JIRA_READ_ONLY_MODE:-}" = false ] || echo --read-only)'
+dir = "{{cwd}}"
+# One process, one flag: only ATLASSIAN_READ_ONLY_MODE counts here, not the Jira or Confluence one.
+run = 'exec mcp-atlassian $([ "${ATLASSIAN_READ_ONLY_MODE:-}" = false ] || echo --read-only)'
 raw = true
 quiet = true
 
 [tasks."mcp:atlassian".env]
-# Required here, not in [env]: a missing value fails only this task, not every `mise run`.
 JIRA_URL = { required = "set JIRA_URL in mise.local.toml" }
 JIRA_USERNAME = { required = "set JIRA_USERNAME in mise.local.toml" }
 JIRA_API_TOKEN = { required = "set JIRA_API_TOKEN in mise.local.toml" }
