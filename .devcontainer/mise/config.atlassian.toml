@@ -5,6 +5,13 @@
 # mcp:atlassian for both. Each is read-only unless its own <NAME>_READ_ONLY_MODE = "false";
 # any other value, empty included, keeps --read-only. The three switches are independent.
 
+[env]
+# Always defined, so the templates below can compare them; a project's mise.local.toml overrides
+# them, and an empty value counts as unset.
+JIRA_READ_ONLY_MODE = { default = "true" }
+CONFLUENCE_READ_ONLY_MODE = { default = "true" }
+ATLASSIAN_READ_ONLY_MODE = { default = "true" }
+
 [tools]
 # The pipx backend installs through uv when it is present; the container has no pipx.
 uv = "latest"
@@ -21,7 +28,7 @@ dir = "{{cwd}}"
 # The server turns on each service whose URL it sees: Confluence's variables are cleared here.
 run = '''
 exec env -u CONFLUENCE_URL -u CONFLUENCE_USERNAME -u CONFLUENCE_API_TOKEN -u CONFLUENCE_PERSONAL_TOKEN \
-  mcp-atlassian $([ "${JIRA_READ_ONLY_MODE:-}" = false ] || echo --read-only)
+  mcp-atlassian {{ vars.read_only }}
 '''
 raw = true
 quiet = true
@@ -31,13 +38,16 @@ JIRA_URL = { required = "set JIRA_URL in mise.local.toml" }
 JIRA_USERNAME = { required = "set JIRA_USERNAME in mise.local.toml" }
 JIRA_API_TOKEN = { required = "set JIRA_API_TOKEN in mise.local.toml" }
 
+[tasks."mcp:jira".vars]
+read_only = { value = "{% if env.JIRA_READ_ONLY_MODE != 'false' %}--read-only{% endif %}" }
+
 [tasks."mcp:confluence"]
 description = "Confluence MCP server over stdio, started by a project's .mcp.json"
 dir = "{{cwd}}"
 # Jira's variables are cleared, so only Confluence turns on.
 run = '''
 exec env -u JIRA_URL -u JIRA_USERNAME -u JIRA_API_TOKEN -u JIRA_PERSONAL_TOKEN \
-  mcp-atlassian $([ "${CONFLUENCE_READ_ONLY_MODE:-}" = false ] || echo --read-only)
+  mcp-atlassian {{ vars.read_only }}
 '''
 raw = true
 quiet = true
@@ -47,11 +57,14 @@ CONFLUENCE_URL = { required = "set CONFLUENCE_URL in mise.local.toml" }
 CONFLUENCE_USERNAME = { required = "set CONFLUENCE_USERNAME in mise.local.toml" }
 CONFLUENCE_API_TOKEN = { required = "set CONFLUENCE_API_TOKEN in mise.local.toml" }
 
+[tasks."mcp:confluence".vars]
+read_only = { value = "{% if env.CONFLUENCE_READ_ONLY_MODE != 'false' %}--read-only{% endif %}" }
+
 [tasks."mcp:atlassian"]
 description = "Jira and Confluence MCP server over stdio, started by a project's .mcp.json"
 dir = "{{cwd}}"
 # One process, one flag: only ATLASSIAN_READ_ONLY_MODE counts here, not the Jira or Confluence one.
-run = 'exec mcp-atlassian $([ "${ATLASSIAN_READ_ONLY_MODE:-}" = false ] || echo --read-only)'
+run = 'exec mcp-atlassian {{ vars.read_only }}'
 raw = true
 quiet = true
 
@@ -61,3 +74,6 @@ JIRA_USERNAME = { required = "set JIRA_USERNAME in mise.local.toml" }
 JIRA_API_TOKEN = { required = "set JIRA_API_TOKEN in mise.local.toml" }
 # Confluence stays optional: the server turns it on only when CONFLUENCE_URL is set
 # (with CONFLUENCE_USERNAME and CONFLUENCE_API_TOKEN, also from mise.local.toml).
+
+[tasks."mcp:atlassian".vars]
+read_only = { value = "{% if env.ATLASSIAN_READ_ONLY_MODE != 'false' %}--read-only{% endif %}" }
