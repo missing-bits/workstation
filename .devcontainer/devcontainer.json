@@ -5,6 +5,14 @@
   "workspaceFolder": "/workspaces/profiles",
   "remoteUser": "vscode",
   "shutdownAction": "none",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        // Otherwise mise-vscode replaces the terminal's PATH and drops remote-cli, which breaks `code`.
+        "mise.updateEnvAutomaticallyIncludePath": false
+      }
+    }
+  },
   "initializeCommand": "bash .devcontainer/initialize.sh",
   "postCreateCommand": "mise install && mise reshim && { ! mise tasks ls | grep -q '^setup:' || mise run 'setup:*'; }"
 }
