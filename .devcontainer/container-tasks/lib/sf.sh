@@ -8,7 +8,8 @@ sf_json() {
   local scrub='def scrub: tostring | gsub("(https?|force)://\\S+|00D\\w{12,15}!\\S+"; "<redacted>");'
   shift
   # FORCE_COLOR=0: a forced colour makes the JSON unreadable for jq.
-  if out=$(FORCE_COLOR=0 sf "$@" --json 2>/dev/null); then
+  # exec: sf must be the task's direct child, so that org:login can stop it.
+  if out=$(FORCE_COLOR=0 exec sf "$@" --json 2>/dev/null); then
     jq -er "$scrub $filter" <<<"$out" 2>/dev/null && return
   fi
   jq -er "$scrub .message // empty | scrub" <<<"$out" >&2 2>/dev/null ||

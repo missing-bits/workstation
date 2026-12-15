@@ -15,9 +15,10 @@ The task takes the flags of `sf org login web`. Without `-r`, `sf` logs in at `s
 the project's `sfdx-project.json`, or at production outside a project; the task runs in the
 directory you call it from.
 
-The login URL opens in a VS Code tab: copy it into the browser profile you want. The task needs a
-VS Code terminal, whose `BROWSER` leads to VS Code's CLI. Do not let VS Code forward port 1717: its
-forward takes the port the login callback needs.
+The login URL opens in a VS Code tab: copy it into the browser profile you want, and keep the tab open
+until you have logged in, because closing it ends the task. The task needs a VS Code terminal, where
+`code` works. Do not let VS Code forward port 1717: its forward takes the port the login callback
+needs.
 
 ## Open an org and check it
 

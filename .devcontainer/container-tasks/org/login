@@ -5,10 +5,8 @@
 set -euo pipefail
 source "$(dirname "$0")/../lib/sf.sh"
 
-# VS Code terminals set BROWSER to its helper; its CLI sits beside it. Plain `code` may be only the
-# base image's wrapper, which finds no CLI when an extension (mise-vscode) drops remote-cli from PATH.
-code=${BROWSER:-}; code=${code%/helpers/browser.sh}/remote-cli/code
-[[ -x $code ]] || { echo "org:login: run it in a VS Code terminal in the container" >&2; exit 1; }
+[[ -n ${VSCODE_IPC_HOOK_CLI:-} ]] && code --version &>/dev/null ||
+  { echo "org:login: run it in a VS Code terminal in the container" >&2; exit 1; }
 
 # The login URL opens as a VS Code tab, to copy into a browser profile of your choice:
 # VS Code's own open/copy prompt broke the OAuth state and the callback failed with a 400.
@@ -17,11 +15,13 @@ trap 'rm -rf "$dir"' EXIT
 cat >"$dir/browser" <<EOF
 #!/bin/sh
 echo "\$1" >"$dir/login-url"
-exec "$code" "$dir/login-url"
+# In the background: sf handles the callback only once this script has exited. Closing the tab
+# stops sf if it still waits for the login.
+(code --wait "$dir/login-url"; pkill -P $$) </dev/null >/dev/null 2>&1 &
 EOF
 chmod +x "$dir/browser"
 export BROWSER=$dir/browser
 
-echo "Copy the URL from the VS Code tab into a browser and log in there..." >&2
+echo "Copy the URL from the VS Code tab into a browser and log in there. Closing the tab ends the task." >&2
 sf_json '.result | "username: \(.username | scrub)", "id: \(.orgId | scrub)"' \
   org login web "$@"
