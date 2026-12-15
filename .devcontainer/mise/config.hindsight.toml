@@ -76,3 +76,23 @@ if git rev-parse --git-dir >/dev/null 2>&1 && ! git check-ignore -q "$file"; the
 fi
 echo "Start a new Claude session; check that HINDSIGHT_CONFIG's optInPaths covers this project."
 '''
+
+[tasks."hindsight:disable"]
+description = "Remove the Hindsight hooks from this project's .claude/settings.local.json"
+dir = "{{cwd}}"
+shell = "bash -c"
+quiet = true
+run = '''
+set -euo pipefail
+file=.claude/settings.local.json
+[[ -f $file ]] || { echo "no $PWD/$file: nothing to remove"; exit 0; }
+# Drops only the Hindsight entries, then events and a hooks object left empty.
+jq '
+  def own: any(.hooks[]?; (.command // "") | startswith("mise run hindsight:hook"));
+  if .hooks then .hooks |= (map_values(map(select(own | not))) | with_entries(select(.value | length > 0))) else . end
+  | if .hooks == {} then del(.hooks) else . end
+' "$file" >"$file.tmp" && mv "$file.tmp" "$file"
+if [[ $(jq -c . "$file") == "{}" ]]; then rm "$file"; echo "removed $PWD/$file, it held nothing else"
+else echo "Hindsight hooks removed from $PWD/$file"; fi
+echo "Start a new Claude session."
+'''

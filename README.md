@@ -117,8 +117,8 @@ Nothing is installed globally: the profile turns it on for its projects, each pr
    and keeps that file out of git through `.git/info/exclude`. Then start a new Claude session.
 
 The server has no authentication and its extraction runs on your Claude subscription: list a
-client's project only when that is acceptable. To turn Hindsight off for a project, remove its
-`mise run hindsight:hook` entries from `.claude/settings.local.json`.
+client's project only when that is acceptable. To turn Hindsight off for a project, run
+`mise run hindsight:disable` there; it keeps every other hook.
 
 ## Updating
 
