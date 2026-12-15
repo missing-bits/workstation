@@ -44,19 +44,11 @@ Work in the container with `mise run container:shell`, or open a project in VS C
 `mise run project:open [project]`. `git push` works from VS Code terminals only, because VS Code forwards the
 host's Git credentials; nothing else does.
 
-## Log in to an org
+## Salesforce
 
-In a VS Code terminal in the container:
-
-```sh
-mise run org:login -a <alias>                                  # URL from the project
-mise run org:login -a <alias> -r https://test.salesforce.com   # sandbox
-```
-
-The task takes the flags of `sf org login web`. Without `-r`, `sf` logs in at `sfdcLoginUrl` from
-the project's `sfdx-project.json`, or at production outside a project. The login URL opens in a
-VS Code tab: copy it into the browser profile you want. Do not let VS Code forward port 1717: its
-forward takes the port the login callback needs.
+Log in from a VS Code terminal in the container with `mise run org:login -a <alias>`; it takes the
+flags of `sf org login web`. Logins, `org:open`, `org:info` and where the logins live:
+[docs/salesforce.md](docs/salesforce.md).
 
 ## Settings
 
