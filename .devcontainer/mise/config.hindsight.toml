@@ -96,3 +96,49 @@ if [[ $(jq -c . "$file") == "{}" ]]; then rm "$file"; echo "removed $PWD/$file, 
 else echo "Hindsight hooks removed from $PWD/$file"; fi
 echo "Start a new Claude session."
 '''
+
+# hindsight_ingest_document takes a title and a content only; this keeps the date, the file name as
+# the id and the frontmatter. Reads one-line `key: value` fields.
+[tasks."hindsight:ingest"]
+description = "Send a spec, technical design or other document to a Hindsight bank, replacing its earlier version"
+usage = '''
+arg "<file>" help="Markdown file with a date in its frontmatter"
+arg "<bank>" help="Bank id, as hindsight_sync_status shows it"
+'''
+dir = "{{cwd}}"
+shell = "bash -c"
+quiet = true
+run = '''
+set -euo pipefail
+bank=$(jq -r .apiUrl "$HINDSIGHT_CONFIG")/v1/default/banks/$usage_bank
+id=$(basename "$usage_file" .md)
+case $id in
+  *technical-design) kind=technical-design ;;
+  *-design | *-spec) kind=design-spec ;;
+  # The directory too: names like findings.md repeat, and an equal id replaces the document.
+  *) kind=document id=$(basename "$(dirname "$(realpath "$usage_file")")")-$id ;;
+esac
+# per-type: the strategy named after the kind of document.
+strategy=${HINDSIGHT_INGEST_STRATEGY:-document}
+[[ $strategy != per-type ]] || strategy=$kind
+# The server would create a missing bank, and read the file as a commit under a missing strategy.
+curl -fsS "$bank/config" | jq -e --arg name "$strategy" '.config.retain_strategies[$name]' >/dev/null ||
+  { echo "hindsight:ingest: no bank $usage_bank, or no retain strategy $strategy in it" >&2; exit 1; }
+path=$(realpath --relative-to="$(git rev-parse --show-toplevel)" "$usage_file")
+# The common directory, so a worktree reports its main repository.
+project=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
+jq -Rs --arg id "$id" --arg kind "$kind" --arg strategy "$strategy" --arg path "$path" --arg project "$project" '
+  (split("\n---\n")[0] | [scan("(?m)^([a-z-]+): *([^ \n].*)$") | {(.[0]): .[1]}] | add) as $front
+  | [$front.ticket // "" | scan("[A-Za-z0-9-]+") | select(. != "none")] as $tickets
+  | {async: true, items: [{
+      content: ., document_id: $id,
+      # Long documents are extracted in parts, and only the first one holds the frontmatter.
+      context: (["\($kind) of \($project)"] + $tickets | join(", ")),
+      timestamp: "\($front.date // error("no date in the frontmatter of \($path)"))T00:00:00Z",
+      strategy: $strategy, observation_scopes: "shared",
+      tags: ["project:\($project)", "source:upload", "doc:\($kind)", "ticket:\($tickets[])"],
+      metadata: ({path: $path} + ($front | with_entries(select(.key | IN("status", "branch", "spec", "technical-design")))))
+    }]}
+' "$usage_file" | curl -fsS -o /dev/null --json @- "$bank/memories"
+echo "$path queued for $usage_bank"
+'''
