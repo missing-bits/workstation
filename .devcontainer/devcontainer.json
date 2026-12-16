@@ -9,7 +9,10 @@
     "vscode": {
       "settings": {
         // Otherwise mise-vscode replaces the terminal's PATH and drops remote-cli, which breaks `code`.
-        "mise.updateEnvAutomaticallyIncludePath": false
+        "mise.updateEnvAutomaticallyIncludePath": false,
+        // Claude's worktrees are full copies of the project: watching them slows the start.
+        // They stay in the Explorer, which may need a refresh to show changes in them.
+        "files.watcherExclude": { ".claude/worktrees/**": true }
       }
     }
   },
