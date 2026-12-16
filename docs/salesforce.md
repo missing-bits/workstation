@@ -35,8 +35,3 @@ error messages.
 `~/.sf` and `~/.sfdx` are one Docker volume, `sf-home-<state>`. `WS_STATE_SF` in the profile `.env`
 picks the state, the profile name by default: profiles with the same value share their orgs. The
 volume outlives the container.
-
-## Claude and org credentials
-
-`/etc/claude-code/managed-settings.json` makes Claude ask before it runs `sf org open --url-only`
-or `-r`, and `sf org auth show-*`: those print a URL or token that logs in to the org.
