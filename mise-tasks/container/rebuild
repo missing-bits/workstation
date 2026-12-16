@@ -7,4 +7,4 @@ source "$MISE_PROJECT_ROOT/mise-tasks/lib/env.sh"
 # `up` builds the image itself once the old container is removed.
 args=(--remove-existing-container)
 [[ ${usage_no_cache:-false} != true ]] || args+=(--build-no-cache)
-ws_clean_env devcontainer up --workspace-folder "$MISE_PROJECT_ROOT" "${args[@]}"
+ws_devcontainer_up "${args[@]}"

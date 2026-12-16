@@ -45,6 +45,7 @@ for dir in .sf .sfdx .claude .claude/projects .local/state/shell-history .cache/
   check "~/$dir is a writable mount" mounted_writable "$HOME/$dir"
 done
 
+check "/vscode is a mount, for the VS Code server" mountpoint -q /vscode
 check "profile .env is read-only, also for root" not_writable "$profile/.env"
 check "MISE_ENV starts with container" grep -q '^container' <<<"${MISE_ENV-}"
 check "MISE_TRUSTED_CONFIG_PATHS is set" test -n "${MISE_TRUSTED_CONFIG_PATHS-}"

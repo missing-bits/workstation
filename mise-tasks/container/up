@@ -5,4 +5,4 @@ source "$MISE_PROJECT_ROOT/mise-tasks/lib/env.sh"
 # The rebuild flags moved to container:rebuild; an old call must not start without building.
 [[ $# -eq 0 ]] || { echo "container:up takes no arguments; to rebuild, run 'mise run container:rebuild'" >&2; exit 1; }
 
-ws_clean_env devcontainer up --workspace-folder "$MISE_PROJECT_ROOT"
+ws_devcontainer_up

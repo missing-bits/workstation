@@ -11,6 +11,15 @@ ws_clean_env() {
   env "${unset_args[@]}" "$@"
 }
 
+# Creates or starts the container, with extra `devcontainer up` flags as arguments.
+# The volume is VS Code's own: it keeps its server there, and removes old versions, in any container
+# that mounts a volume of this name. VS Code adds it only to containers it creates itself.
+ws_devcontainer_up() {
+  docker volume create vscode >/dev/null
+  ws_clean_env devcontainer up --workspace-folder "$MISE_PROJECT_ROOT" \
+    --mount type=volume,source=vscode,target=/vscode,external=true "$@"
+}
+
 # Runs Compose on the workstation file with the given env file.
 ws_compose() {
   local env_file=$1
