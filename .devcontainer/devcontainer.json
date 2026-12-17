@@ -1,6 +1,7 @@
 {
   "name": "Workstation Devcontainer",
-  "dockerComposeFile": "compose.yaml",
+  // Generated from compose.yaml and compose.<env>.yaml by initialize.sh and profile:switch.
+  "dockerComposeFile": "compose.generated.yaml",
   "service": "dev",
   "workspaceFolder": "/workspaces/profiles",
   "remoteUser": "vscode",

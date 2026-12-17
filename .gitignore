@@ -5,6 +5,7 @@
 !*.example
 
 # Generated
+/.devcontainer/compose.generated.yaml
 devcontainer-lock.json
 /.claude/memory/
 /.claude/worktrees/

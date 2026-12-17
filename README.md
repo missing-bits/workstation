@@ -74,6 +74,11 @@ it and the new container installs their tools (`postCreateCommand`). Each is a f
 - `hindsight`: Hindsight memory for Claude Code against your server on the host:
   [docs/hindsight.md](docs/hindsight.md).
 
+An environment that needs its own mounts has a `.devcontainer/compose.<env>.yaml` with only those
+(e.g. `compose.playwright.yaml`). The container starts from `.devcontainer/compose.generated.yaml`
+(git-ignored): `compose.yaml` plus the fragments of the environments in `MISE_ENV`, rebuilt by
+`profile:switch` and before every start (`initialize.sh`), so editing a fragment needs no switch.
+
 A value in the profile's `mise.local.toml` reaches these tasks only in a project that has a
 `mise.toml` of its own (mise 2026.12.7); otherwise put it in the project's `mise.local.toml`.
 

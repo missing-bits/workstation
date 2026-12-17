@@ -20,11 +20,27 @@ ws_devcontainer_up() {
     --mount type=volume,source=vscode,target=/vscode,external=true "$@"
 }
 
-# Runs Compose on the workstation file with the given env file.
+# Runs Compose on a Compose file with the given env file: ws_compose <env-file> <compose-file> ...
 ws_compose() {
-  local env_file=$1
-  shift
-  ws_clean_env docker compose --env-file "$env_file" -f "$MISE_PROJECT_ROOT/.devcontainer/compose.yaml" "$@"
+  local env_file=$1 compose_file=$2
+  shift 2
+  ws_clean_env docker compose --env-file "$env_file" -f "$compose_file" "$@"
+}
+
+# Prints the Compose file the container starts from (devcontainer.json names it): compose.yaml plus
+# the compose.<env>.yaml of each environment in MISE_ENV that has one. Variables stay unresolved,
+# so the env file still supplies them at `up`. No jq: initialize.sh runs it from VS Code too.
+ws_compose_generate() {
+  local env_file=$1 dir=$MISE_PROJECT_ROOT/.devcontainer env envs mise_env files
+  files=(-f "$dir/compose.yaml")
+  # MISE_ENV as Compose resolves it from WS_CONTAINER_MISE_ENV: the value the container gets.
+  mise_env=$(ws_compose "$env_file" "$dir/compose.yaml" config | sed -n 's/^ *MISE_ENV: *//p') || return 1
+  IFS=, read -ra envs <<<"$mise_env"
+  for env in "${envs[@]}"; do
+    [[ -f "$dir/compose.$env.yaml" && " ${files[*]} " != *" $dir/compose.$env.yaml "* ]] &&
+      files+=(-f "$dir/compose.$env.yaml")
+  done
+  ws_clean_env docker compose --env-file "$env_file" "${files[@]}" config --no-interpolate
 }
 
 # Writes the Compose env file of a profile: WS_PROFILE, then defaults.env, then the profile

@@ -21,10 +21,11 @@ dir="profiles/$profile"
 docker info >/dev/null 2>&1 || die "the Docker engine does not answer"
 
 # 2, 3. Refuse WS_PROFILE in the inputs, resolve the volume names; nothing is written yet.
-tmp=$(mktemp)
-trap 'rm -f "$tmp"' EXIT
+tmp=$(mktemp) generated=$(mktemp)
+trap 'rm -f "$tmp" "$generated"' EXIT
 ws_env "$profile" "$tmp" || exit 1
-config=$(ws_compose "$tmp" config --format json) || die "Compose could not resolve the volumes"
+ws_compose_generate "$tmp" >"$generated" || die "Compose could not merge the environments' files"
+config=$(ws_compose "$tmp" "$generated" config --format json) || die "Compose could not resolve the volumes"
 volumes=$(jq -r '.volumes[].name' <<<"$config")
 # "<volume> <directory>" of each subpath mount: Docker mounts a subpath only when it exists.
 subpaths=$(jq -r '.volumes as $v | .services[].volumes[] | select(.volume.subpath)
@@ -78,8 +79,9 @@ mkdir -p "$dir"
 # API_TOKEN = { value = "set in mise.local.toml", redact = true }
 TOML
 
-# 7. Compose env file.
+# 7. Compose env file and the Compose file devcontainer.json names.
 cp "$tmp" .devcontainer/.env
+cp "$generated" .devcontainer/compose.generated.yaml
 
 # 8. Volumes.
 for volume in "${missing[@]}"; do
