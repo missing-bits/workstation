@@ -1,0 +1,1 @@
+{ "mcpServers": { "hindsight": { "type": "stdio", "command": "mise", "args": ["run", "mcp:hindsight"], "x-generated": "hindsight" } } }

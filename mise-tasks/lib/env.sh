@@ -27,20 +27,52 @@ ws_compose() {
   ws_clean_env docker compose --env-file "$env_file" -f "$compose_file" "$@"
 }
 
+# Prints MISE_ENV as Compose resolves it from WS_CONTAINER_MISE_ENV, the value the container gets,
+# one environment per line.
+ws_mise_envs() {
+  ws_compose "$1" "$MISE_PROJECT_ROOT/.devcontainer/compose.yaml" config |
+    sed -n 's/^ *MISE_ENV: *//p' | tr ',' '\n'
+}
+
 # Prints the Compose file the container starts from (devcontainer.json names it): compose.yaml plus
 # the compose.<env>.yaml of each environment in MISE_ENV that has one. Variables stay unresolved,
 # so the env file still supplies them at `up`. No jq: initialize.sh runs it from VS Code too.
 ws_compose_generate() {
-  local env_file=$1 dir=$MISE_PROJECT_ROOT/.devcontainer env envs mise_env files
+  local env_file=$1 dir=$MISE_PROJECT_ROOT/.devcontainer env envs files
   files=(-f "$dir/compose.yaml")
-  # MISE_ENV as Compose resolves it from WS_CONTAINER_MISE_ENV: the value the container gets.
-  mise_env=$(ws_compose "$env_file" "$dir/compose.yaml" config | sed -n 's/^ *MISE_ENV: *//p') || return 1
-  IFS=, read -ra envs <<<"$mise_env"
-  for env in "${envs[@]}"; do
+  envs=$(ws_mise_envs "$env_file") || return 1
+  for env in $envs; do
     [[ -f "$dir/compose.$env.yaml" && " ${files[*]} " != *" $dir/compose.$env.yaml "* ]] &&
       files+=(-f "$dir/compose.$env.yaml")
   done
   ws_clean_env docker compose --env-file "$env_file" "${files[@]}" config --no-interpolate
+}
+
+# Prints the .mcp.json of a profile. Entries of the fragments .devcontainer/mcp/<env>.json, for each
+# environment in MISE_ENV, are added when missing; the fragments mark theirs "x-generated": "<env>".
+# An entry already there is kept as it is, edits included; delete it to get the fragment's again.
+# Entries marked with an environment no longer in MISE_ENV are dropped; an entry without the mark
+# was written by hand, stays, and wins over a generated one of the same name. Other keys stay.
+# Fails on a current file that is not JSON.
+# ws_mcp_generate <env-file> <current .mcp.json, may not exist>
+ws_mcp_generate() {
+  local env_file=$1 current=$2 dir=$MISE_PROJECT_ROOT/.devcontainer/mcp env envs files=(/dev/null) cur='{}'
+  envs=$(ws_mise_envs "$env_file") || return 1
+  for env in $envs; do
+    [[ -f $dir/$env.json ]] && files+=("$dir/$env.json")
+  done
+  [[ ! -f $current ]] || cur=$(<"$current")
+  # /dev/null keeps `jq -n` from reading stdin when no environment has a fragment.
+  jq -n --argjson cur "$cur" --arg envs "$envs" '
+    ($envs | split("\n")) as $on
+    | (reduce inputs as $f ({}; . + ($f.mcpServers // {}))) as $new
+    | ($cur.mcpServers // {}) as $old
+    | ($old | with_entries(select(.value["x-generated"] == null))) as $hand
+    | ($old | with_entries(select(.value["x-generated"] as $m | $m != null and ($on | index($m)) != null))) as $kept
+    | (($new | keys) - (($new | keys) - ($hand | keys))) as $clash
+    | (if ($clash | length) > 0 then "\($clash | join(", ")) in .mcp.json is written by hand: not replaced\n" | stderr else . end)
+    | ($new | with_entries(select(.key as $k | $kept | has($k) | not))) as $add
+    | $cur | .mcpServers = ($kept + $add + $hand)' "${files[@]}"
 }
 
 # Writes the Compose env file of a profile: WS_PROFILE, then defaults.env, then the profile

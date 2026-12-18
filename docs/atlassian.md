@@ -18,11 +18,11 @@ mcp-atlassian, the Jira and Confluence MCP server for Claude. File:
    CONFLUENCE_API_TOKEN = "<token>"
    ```
 
-3. In a project's `.mcp.json`, pick the servers:
-
-   ```json
-   { "mcpServers": { "jira": { "type": "stdio", "command": "mise", "args": ["run", "mcp:jira"] } } }
-   ```
+3. `profile:switch` adds one server, `atlassian`, to `profiles/<profile>/.mcp.json`. It runs
+   `mcp:atlassian` unless `ATLASSIAN_MCP` in Claude's environment names another task: `jira` or
+   `confluence`. Set it in `[env]` of a `mise.toml`, for Claude started from a shell where mise is
+   active. For two servers at once, write `jira` and `confluence` entries by hand in a project's
+   `.mcp.json`.
 
 ## Servers
 

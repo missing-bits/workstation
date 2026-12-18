@@ -1,0 +1,1 @@
+{ "mcpServers": { "playwright": { "type": "stdio", "command": "mise", "args": ["run", "mcp:playwright"], "x-generated": "playwright" } } }

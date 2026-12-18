@@ -79,6 +79,14 @@ An environment that needs its own mounts has a `.devcontainer/compose.<env>.yaml
 (git-ignored): `compose.yaml` plus the fragments of the environments in `MISE_ENV`, rebuilt by
 `profile:switch` and before every start (`initialize.sh`), so editing a fragment needs no switch.
 
+An environment that brings an MCP server has `.devcontainer/mcp/<env>.json`. `profile:switch` writes
+the fragments of the environments in `MISE_ENV` to `profiles/<profile>/.mcp.json`, which Claude Code
+reads in every project below it. An entry carries `"x-generated": "<env>"`: a switch drops entries
+of environments no longer in `MISE_ENV`, adds the missing ones, and leaves the rest alone, edits to
+a generated entry included (delete it to get the original back); an entry of the same name without
+the mark wins. Servers
+you need in one project only go in that project's `.mcp.json`.
+
 A value in the profile's `mise.local.toml` reaches these tasks only in a project that has a
 `mise.toml` of its own (mise 2026.12.7); otherwise put it in the project's `mise.local.toml`.
 
