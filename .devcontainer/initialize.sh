@@ -17,3 +17,4 @@ MISE_PROJECT_ROOT=$PWD
 source mise-tasks/lib/env.sh
 ws_compose_generate .devcontainer/.env >.devcontainer/compose.generated.yaml.tmp
 mv .devcontainer/compose.generated.yaml.tmp .devcontainer/compose.generated.yaml
+ws_env_init .devcontainer/.env "$profile"

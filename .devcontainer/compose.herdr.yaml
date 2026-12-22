@@ -1,0 +1,45 @@
+# Parts of the herdr environment, merged into compose.generated.yaml when MISE_ENV names it.
+services:
+  dev:
+    # Starts sshd again after a restart; setup:herdr installs it in a new container.
+    command:
+      - sh
+      - -c
+      - |
+        if [ -f /etc/ssh/herdr_sshd_config ]; then
+          sudo mkdir -p /run/sshd && sudo /usr/sbin/sshd -f /etc/ssh/herdr_sshd_config
+        fi
+        exec sleep infinity
+    volumes:
+      # The keys of all profiles and of this one, put together by profile:switch and initialize.sh.
+      - type: bind
+        source: ./herdr_authorized_keys
+        target: /usr/local/share/workstation/herdr_authorized_keys
+        read_only: true
+        bind:
+          create_host_path: false
+      # sshd's host key, the same for all profiles; made by profile:switch and initialize.sh.
+      - type: bind
+        source: ./herdr_ssh_host_key
+        target: /usr/local/share/workstation/herdr_ssh_host_key
+        read_only: true
+        bind:
+          create_host_path: false
+      # herdr's session and authorized_keys, kept per profile.
+      - type: volume
+        source: shell-history
+        target: /home/vscode/.config/herdr
+        volume:
+          subpath: herdr-${WS_PROFILE}
+      # herdr-core copies its binary here (hc machine add) and keeps its terminals' state beside it;
+      # ~/.local/bin does not exist in the image, so the mount hides nothing.
+      - type: volume
+        source: shell-history
+        target: /home/vscode/.local/state/herdr-core
+        volume:
+          subpath: herdr-core-state-${WS_PROFILE}
+      - type: volume
+        source: shell-history
+        target: /home/vscode/.local/bin
+        volume:
+          subpath: herdr-core-bin-${WS_PROFILE}

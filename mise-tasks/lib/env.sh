@@ -98,6 +98,19 @@ ws_env() {
   } >"$out"
 }
 
+# Runs the host-side setup of each environment in MISE_ENV that has one, mise-tasks/init/<env>, with
+# the profile as its argument. For files an environment mounts, which must exist before the container
+# starts. Plain bash, no mise: initialize.sh runs it from VS Code too.
+# ws_env_init <env-file> <profile>
+ws_env_init() {
+  local env_file=$1 profile=$2 envs env script
+  envs=$(ws_mise_envs "$env_file") || return 1
+  for env in $envs; do
+    script=$MISE_PROJECT_ROOT/mise-tasks/init/$env
+    [[ ! -x $script ]] || "$script" "$profile" || return 1
+  done
+}
+
 # Prints the profile the running container mounts, from its /workspaces/profiles/<profile> mount.
 # Empty when no container runs. It can differ from .devcontainer/.env after `profile:switch --no-up`.
 ws_running_profile() {

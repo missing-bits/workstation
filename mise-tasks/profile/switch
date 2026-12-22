@@ -84,6 +84,7 @@ TOML
 # 7. Compose env file, the Compose file devcontainer.json names, and the profile .mcp.json.
 cp "$tmp" .devcontainer/.env
 cp "$generated" .devcontainer/compose.generated.yaml
+ws_env_init "$tmp" "$profile"
 
 # The profile's .mcp.json: written when it exists or an environment brings a server.
 if [[ -f "$dir/.mcp.json" ]] || jq -e '.mcpServers | length > 0' <<<"$mcp" >/dev/null; then

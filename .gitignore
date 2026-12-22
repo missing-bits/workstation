@@ -6,6 +6,8 @@
 
 # Generated
 /.devcontainer/compose.generated.yaml
+/.devcontainer/herdr_authorized_keys
+/.devcontainer/herdr_ssh_host_key*
 devcontainer-lock.json
 /.claude/memory/
 /.claude/worktrees/

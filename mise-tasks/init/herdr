@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+#MISE description="Prepare the files the herdr environment mounts: the SSH keys of the profile and the host key"
+#USAGE arg "[profile]" help="Profile name; default: the one in .devcontainer/.env"
+# Runs on the host before the container starts (ws_env_init), and by hand to apply a changed key file.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+profile=${1:-$(sed -n 's/^WS_PROFILE=//p' "$root/.devcontainer/.env" | tail -n 1)}
+[[ -n $profile ]] || { echo "init:herdr: no profile: run 'mise run profile:switch <profile>'" >&2; exit 1; }
+out=$root/.devcontainer/herdr_authorized_keys
+
+# The keys of every profile and of this one. Written in place, so the inode, and with it the file
+# mounted in a running container, stays the same. Always written, possibly empty.
+: >>"$out"
+for f in "$root/profiles/herdr_authorized_keys" "$root/profiles/$profile/herdr_authorized_keys"; do
+  [[ -f $f ]] || continue
+  cat "$f"
+  [[ -z $(tail -c 1 "$f") ]] || echo
+done >"$out.tmp"
+cat "$out.tmp" >"$out"
+rm "$out.tmp"
+
+# One host key for all profiles, so 127.0.0.1:2223 stays the same host for the client.
+[[ -f $root/.devcontainer/herdr_ssh_host_key ]] ||
+  ssh-keygen -q -t ed25519 -N '' -C herdr -f "$root/.devcontainer/herdr_ssh_host_key"
