@@ -1,0 +1,75 @@
+# Optional environment: herdr, reached over SSH by the herdr window on the host.
+# Enabled by WS_CONTAINER_MISE_ENV=herdr in the profile .env, at the next profile:switch.
+# See docs/herdr.md.
+
+[tools]
+# latest: the herdr window updates itself, and an old server would be replaced outside mise.
+herdr = "latest"
+
+# Runs in every new container (postCreateCommand runs every setup:* task). compose.herdr.yaml starts
+# the same sshd again after a restart of the container.
+[tasks."setup:herdr"]
+description = "Install and start sshd for herdr and herdr-core (port 2223, loopback), set the container env and start folder for their shells, add the Claude Code hook"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+state=$HOME/.config/herdr
+keys=/usr/local/share/workstation/herdr_authorized_keys
+config=/etc/ssh/herdr_sshd_config
+
+[[ -x /usr/sbin/sshd ]] ||
+  { sudo apt-get update && sudo apt-get install -y --no-install-recommends openssh-server; }
+
+# The host key is the same for all profiles and every container, so the client's check keeps passing.
+sudo install -m 600 -o root /usr/local/share/workstation/herdr_ssh_host_key /etc/ssh/herdr_host_key
+install -m 600 "$keys" "$state/authorized_keys"
+[[ -s $keys ]] || echo "setup:herdr: no keys in $keys, so nobody can log in; see docs/herdr.md" >&2
+
+# An SSH session does not get the container's environment, and herdr logs in without a shell
+# profile, so sshd sets it. One SetEnv line: sshd reads only the first.
+sudo tee "$config" >/dev/null <<CONFIG
+Port 2223
+ListenAddress 127.0.0.1
+HostKey /etc/ssh/herdr_host_key
+AuthorizedKeysFile $state/authorized_keys
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AllowUsers vscode
+UsePAM yes
+PidFile /run/sshd-herdr.pid
+Subsystem sftp internal-sftp
+AcceptEnv LANG LC_*
+SetEnv MISE_ENV=$MISE_ENV MISE_TRUSTED_CONFIG_PATHS=$MISE_TRUSTED_CONFIG_PATHS WS_PROFILE=$WS_PROFILE CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR NODE_OPTIONS=$NODE_OPTIONS HISTFILE=$HISTFILE PATH=$HOME/.local/share/mise/shims:/usr/local/share/mise/shims:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+CONFIG
+sudo mkdir -p /run/sshd
+sudo test ! -s /run/sshd-herdr.pid || sudo pkill -F /run/sshd-herdr.pid || true
+sudo /usr/sbin/sshd -f "$config"
+
+# herdr-core starts its terminals from an empty environment (a login zsh), so the container's own
+# variables are missing there and mise would load none of the optional environments. zsh reads
+# zshenv in every shell. The block is replaced, not appended, on each run.
+sudo sed -i '/^# >>> workstation env$/,/^# <<< workstation env$/d' /etc/zsh/zshenv
+{
+  echo '# >>> workstation env'
+  for var in MISE_ENV MISE_TRUSTED_CONFIG_PATHS WS_PROFILE CLAUDE_CONFIG_DIR NODE_OPTIONS HISTFILE; do
+    printf 'export %s=%q\n' "$var" "${!var}"
+  done
+  echo '# <<< workstation env'
+} | sudo tee -a /etc/zsh/zshenv >/dev/null
+
+# A terminal that herdr-core opens without a folder starts in the home directory: start it in the
+# profile instead. herdr-core starts a plain interactive zsh, so zshrc; scripts do not read it, so
+# those that inherit HC_TERMINAL_ID and cd stay as they are.
+sudo sed -i '/^# >>> workstation cwd$/,/^# <<< workstation cwd$/d' /etc/zsh/zshrc
+{
+  echo '# >>> workstation cwd'
+  echo '[[ -n ${HC_TERMINAL_ID:-} && $PWD == "$HOME" && -d /workspaces/profiles/$WS_PROFILE ]] &&'
+  echo '  cd /workspaces/profiles/$WS_PROFILE'
+  echo '# <<< workstation cwd'
+} | sudo tee -a /etc/zsh/zshrc >/dev/null
+
+# Lets herdr resume Claude sessions. The hook does nothing outside a herdr pane.
+mkdir -p "$CLAUDE_CONFIG_DIR"
+herdr integration install claude
+'''

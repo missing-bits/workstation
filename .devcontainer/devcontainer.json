@@ -1,6 +1,7 @@
 {
   "name": "Workstation Devcontainer",
-  "dockerComposeFile": "compose.yaml",
+  // Generated from compose.yaml and compose.<env>.yaml by initialize.sh and profile:switch.
+  "dockerComposeFile": "compose.generated.yaml",
   "service": "dev",
   "workspaceFolder": "/workspaces/profiles",
   "remoteUser": "vscode",
@@ -17,5 +18,5 @@
     }
   },
   "initializeCommand": "bash .devcontainer/initialize.sh",
-  "postCreateCommand": "mise install && mise reshim && mise run 'setup:**'"
+  "postCreateCommand": "mise install && mise reshim && mise run --jobs 1 'setup:**'"
 }

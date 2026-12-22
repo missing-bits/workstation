@@ -21,10 +21,12 @@ dir="profiles/$profile"
 docker info >/dev/null 2>&1 || die "the Docker engine does not answer"
 
 # 2, 3. Refuse WS_PROFILE in the inputs, resolve the volume names; nothing is written yet.
-tmp=$(mktemp)
-trap 'rm -f "$tmp"' EXIT
+tmp=$(mktemp) generated=$(mktemp)
+trap 'rm -f "$tmp" "$generated"' EXIT
 ws_env "$profile" "$tmp" || exit 1
-config=$(ws_compose "$tmp" config --format json) || die "Compose could not resolve the volumes"
+ws_compose_generate "$tmp" >"$generated" || die "Compose could not merge the environments' files"
+mcp=$(ws_mcp_generate "$tmp" "$dir/.mcp.json") || die "could not build $dir/.mcp.json: is it valid JSON?"
+config=$(ws_compose "$tmp" "$generated" config --format json) || die "Compose could not resolve the volumes"
 volumes=$(jq -r '.volumes[].name' <<<"$config")
 # "<volume> <directory>" of each subpath mount: Docker mounts a subpath only when it exists.
 subpaths=$(jq -r '.volumes as $v | .services[].volumes[] | select(.volume.subpath)
@@ -48,6 +50,7 @@ for volume in $volumes; do
   fi
 done
 [[ ${#missing[@]} -eq 0 ]] || reasons+=("volumes will be created: ${missing[*]}")
+echo "MCP servers: $(jq -r '.mcpServers | keys | join(", ")' <<<"$mcp")"
 container=$(docker compose -p workstation ps -aq)
 running=$(docker compose -p workstation ps -q --status running)
 if [[ -n $container ]]; then
@@ -78,8 +81,15 @@ mkdir -p "$dir"
 # API_TOKEN = { value = "set in mise.local.toml", redact = true }
 TOML
 
-# 7. Compose env file.
+# 7. Compose env file, the Compose file devcontainer.json names, and the profile .mcp.json.
 cp "$tmp" .devcontainer/.env
+cp "$generated" .devcontainer/compose.generated.yaml
+ws_env_init "$tmp" "$profile"
+
+# The profile's .mcp.json: written when it exists or an environment brings a server.
+if [[ -f "$dir/.mcp.json" ]] || jq -e '.mcpServers | length > 0' <<<"$mcp" >/dev/null; then
+  printf '%s\n' "$mcp" >"$dir/.mcp.json"
+fi
 
 # 8. Volumes.
 for volume in "${missing[@]}"; do

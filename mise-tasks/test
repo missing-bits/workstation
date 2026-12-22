@@ -41,9 +41,12 @@ for tool in java node python sf claude bun; do
   check "$tool is on the image PATH" command -v "$tool"
 done
 
-for dir in .sf .sfdx .claude .claude/projects .local/state/shell-history .cache/mise .local/share/mise .cache/ms-playwright .vscode-server/extensions; do
+for dir in .sf .sfdx .claude .claude/projects .local/state/shell-history .cache/mise .local/share/mise .vscode-server/extensions; do
   check "~/$dir is a writable mount" mounted_writable "$HOME/$dir"
 done
+# Only where its environment is on: compose.playwright.yaml brings this mount.
+[[ ,$MISE_ENV, != *,playwright,* ]] ||
+  check "~/.cache/ms-playwright is a writable mount" mounted_writable "$HOME/.cache/ms-playwright"
 
 check "/vscode is a mount, for the VS Code server" mountpoint -q /vscode
 check "profile .env is read-only, also for root" not_writable "$profile/.env"

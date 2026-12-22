@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+#MISE description="Keep the container as the one workstation-<profile> machine in herdr-core (hc in WSL, and hc.exe when present)"
+#USAGE arg "[profile]" help="Profile name; default: the one in .devcontainer/.env"
+# Runs on the host after the container is up (ws_devcontainer_up), and by hand. Needs the herdr
+# environment; sshd listens on 127.0.0.1:2223 (config.herdr.toml). Touches only workstation-* machines.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+profile=${1:-$(sed -n 's/^WS_PROFILE=//p' "$root/.devcontainer/.env" | tail -n 1)}
+[[ -n $profile ]] || { echo "herdr:machine: no profile: run 'mise run profile:switch <profile>'" >&2; exit 1; }
+name=workstation-$profile
+port=2223
+keys=$root/.devcontainer/herdr_authorized_keys
+
+# The private key of the first ~/.ssh public key that is in herdr_authorized_keys.
+identity=
+for pub in "$HOME"/.ssh/*.pub; do
+  [[ -f $pub ]] && grep -qF -- "$(awk '{print $2}' "$pub")" "$keys" 2>/dev/null && { identity=$(basename "${pub%.pub}"); break; }
+done
+[[ -n $identity ]] || echo "herdr:machine: no public key of ~/.ssh is in herdr_authorized_keys: ssh will try its default keys" >&2
+
+# ssh_dir <dir>: writes <dir>/config.d/<name>.config, and says when <dir>/config does not include it.
+ssh_dir() {
+  local dir=$1
+  mkdir -p "$dir/config.d"
+  {
+    echo "# Written by 'mise run herdr:machine'. HostKeyAlias: one host key serves all profiles."
+    echo "Host $name"
+    echo "    HostName 127.0.0.1"
+    echo "    Port $port"
+    echo "    User vscode"
+    echo "    HostKeyAlias workstation"
+    echo "    StrictHostKeyChecking accept-new"
+    [[ -z $identity || ! -f $dir/$identity ]] || printf '    IdentityFile ~/.ssh/%s\n    IdentitiesOnly yes\n' "$identity"
+  } >"$dir/config.d/$name.config"
+  grep -Eqi '^[[:space:]]*Include[[:space:]].*config\.d' "$dir/config" 2>/dev/null ||
+    echo "herdr:machine: $dir/config does not include config.d. Add this line at the very top, before the first Host:  Include config.d/*.config" >&2
+}
+
+# machine <hc command> <ssh dir>: leaves exactly the machine $name among the workstation-* ones.
+machine() {
+  local hc=$1 dir=$2 list state m
+  ssh_dir "$dir"
+  list=$("$hc" machine ls --json)
+  for m in $(jq -r '.machines[].name | select(startswith("workstation-"))' <<<"$list"); do
+    state=$(jq -r --arg m "$m" '.machines[] | select(.name == $m) | .state' <<<"$list")
+    [[ $m != "$name" || $state != connected ]] || { echo "$hc: $name is connected"; return 0; }
+    echo "$hc: removing $m ($state)"
+    "$hc" machine rm "$m" >/dev/null
+  done
+  echo "$hc: adding $name"
+  "$hc" machine add "$name" --name "$name" --install >/dev/null
+  "$hc" machine ls --json | jq -r --arg m "$name" '.machines[] | select(.name == $m) | "\(.name): \(.state) \(.why // "")"'
+}
+
+# sshd may still be starting.
+for _ in $(seq 30); do (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && break; sleep 2; done
+(exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null || { echo "herdr:machine: nothing listens on 127.0.0.1:$port: is herdr in WS_CONTAINER_MISE_ENV?" >&2; exit 1; }
+
+command -v hc >/dev/null && machine hc "$HOME/.ssh"
+
+# Windows: when herdr's window runs there, its machines and ssh config are Windows' own.
+hcexe=$(ls /mnt/c/Users/*/AppData/Local/Programs/herdr-core/hc.exe 2>/dev/null | head -n 1 || true)
+if [[ -n $hcexe ]]; then
+  winssh=$(dirname "$hcexe")/../../../../.ssh
+  winssh=$(cd "$winssh" 2>/dev/null && pwd) || winssh=
+  [[ -z $winssh ]] || machine "$hcexe" "$winssh"
+fi

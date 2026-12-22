@@ -21,11 +21,8 @@ hooks. The plugin runs from a pinned version and never updates itself.
    }
    ```
 
-3. `profiles/<profile>/.mcp.json`, read by Claude Code in every project below it:
-
-   ```json
-   { "mcpServers": { "hindsight": { "type": "stdio", "command": "mise", "args": ["run", "mcp:hindsight"] } } }
-   ```
+3. `profiles/<profile>/.mcp.json`, read by Claude Code in every project below it, holds the
+   `hindsight` server. `profile:switch` writes it while `hindsight` is in `WS_CONTAINER_MISE_ENV`.
 
 4. In each project: `mise run hindsight:enable`. It adds the hooks to `.claude/settings.local.json`
    and keeps that file out of git through `.git/info/exclude`. Then start a new Claude session.

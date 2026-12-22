@@ -58,7 +58,8 @@ services:
         source: ./claude
         target: /usr/local/share/workstation/claude
         read_only: true
-      # One volume for mise's cache, the tools of the optional environments and Playwright's browsers.
+      # One volume for mise's cache and the tools of the optional environments; an environment's own
+      # mounts go in its compose.<env>.yaml.
       - type: volume
         source: mise-home
         target: /home/vscode/.cache/mise
@@ -69,11 +70,6 @@ services:
         target: /home/vscode/.local/share/mise
         volume:
           subpath: .mise-share
-      - type: volume
-        source: mise-home
-        target: /home/vscode/.cache/ms-playwright
-        volume:
-          subpath: .playwright-cache
       - vscode-extensions:/home/vscode/.vscode-server/extensions
 
 # External: other projects share them, so `down -v` here must never remove them.

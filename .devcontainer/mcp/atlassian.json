@@ -1,0 +1,1 @@
+{ "mcpServers": { "atlassian": { "type": "stdio", "command": "mise", "args": ["run", "mcp:${ATLASSIAN_MCP:-atlassian}"], "x-generated": "atlassian" } } }

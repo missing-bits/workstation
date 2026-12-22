@@ -6,11 +6,8 @@ Playwright with headless Chromium, and its MCP server for Claude. File:
 ## Turn it on
 
 1. Add `playwright` to `WS_CONTAINER_MISE_ENV` in the profile `.env` and run `profile:switch`.
-2. In a project's `.mcp.json`:
-
-   ```json
-   { "mcpServers": { "playwright": { "type": "stdio", "command": "mise", "args": ["run", "mcp:playwright"] } } }
-   ```
+2. `profile:switch` adds the `playwright` server to `profiles/<profile>/.mcp.json`, so every project
+   of the profile has it.
 
 ## How it runs
 

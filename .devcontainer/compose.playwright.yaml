@@ -1,0 +1,10 @@
+# Mounts of the playwright environment, merged into compose.generated.yaml when MISE_ENV names it.
+services:
+  dev:
+    volumes:
+      # Playwright's browsers, on the volume that holds the environments' tools.
+      - type: volume
+        source: mise-home
+        target: /home/vscode/.cache/ms-playwright
+        volume:
+          subpath: .playwright-cache
