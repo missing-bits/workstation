@@ -14,10 +14,16 @@ ws_clean_env() {
 # Creates or starts the container, with extra `devcontainer up` flags as arguments.
 # The volume is VS Code's own: it keeps its server there, and removes old versions, in any container
 # that mounts a volume of this name. VS Code adds it only to containers it creates itself.
+# With the herdr environment on, it then runs herdr:machine.
 ws_devcontainer_up() {
   docker volume create vscode >/dev/null
   ws_clean_env devcontainer up --workspace-folder "$MISE_PROJECT_ROOT" \
-    --mount type=volume,source=vscode,target=/vscode,external=true "$@"
+    --mount type=volume,source=vscode,target=/vscode,external=true "$@" || return
+  # The herdr environment's machine in herdr-core; a failure only warns, the container is up.
+  if ws_mise_envs "$MISE_PROJECT_ROOT/.devcontainer/.env" | grep -qx herdr; then
+    "$MISE_PROJECT_ROOT/mise-tasks/herdr/machine" ||
+      echo "herdr:machine failed: the container is up; run 'mise run herdr:machine' to retry" >&2
+  fi
 }
 
 # Runs Compose on a Compose file with the given env file: ws_compose <env-file> <compose-file> ...

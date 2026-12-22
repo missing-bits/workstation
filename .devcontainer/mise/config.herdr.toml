@@ -9,7 +9,7 @@ herdr = "latest"
 # Runs in every new container (postCreateCommand runs every setup:* task). compose.herdr.yaml starts
 # the same sshd again after a restart of the container.
 [tasks."setup:herdr"]
-description = "Install and start sshd for herdr and herdr-core (port 2223, loopback), set the container env for their shells, add the Claude Code hook"
+description = "Install and start sshd for herdr and herdr-core (port 2223, loopback), set the container env and start folder for their shells, add the Claude Code hook"
 shell = "bash -c"
 run = '''
 set -euo pipefail
@@ -57,6 +57,16 @@ sudo sed -i '/^# >>> workstation env$/,/^# <<< workstation env$/d' /etc/zsh/zshe
   done
   echo '# <<< workstation env'
 } | sudo tee -a /etc/zsh/zshenv >/dev/null
+
+# A terminal that herdr-core opens without a folder starts in the home directory: start it in the
+# profile instead. Login shells only, so scripts that inherit HC_TERMINAL_ID and cd stay as they are.
+sudo sed -i '/^# >>> workstation cwd$/,/^# <<< workstation cwd$/d' /etc/zsh/zprofile 2>/dev/null || true
+{
+  echo '# >>> workstation cwd'
+  echo '[[ -o interactive && -n ${HC_TERMINAL_ID:-} && $PWD == "$HOME" && -d /workspaces/profiles/$WS_PROFILE ]] &&'
+  echo '  cd /workspaces/profiles/$WS_PROFILE'
+  echo '# <<< workstation cwd'
+} | sudo tee -a /etc/zsh/zprofile >/dev/null
 
 # Lets herdr resume Claude sessions. The hook does nothing outside a herdr pane.
 mkdir -p "$CLAUDE_CONFIG_DIR"
