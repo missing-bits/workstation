@@ -18,5 +18,5 @@
     }
   },
   "initializeCommand": "bash .devcontainer/initialize.sh",
-  "postCreateCommand": "mise install && mise reshim && mise run 'setup:**'"
+  "postCreateCommand": "mise install && mise reshim && mise run --jobs 1 'setup:**'"
 }
