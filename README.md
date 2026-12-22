@@ -73,6 +73,8 @@ it and the new container installs their tools (`postCreateCommand`). Each is a f
 - `atlassian`: Jira and Confluence MCP servers, read-only by default: [docs/atlassian.md](docs/atlassian.md).
 - `hindsight`: Hindsight memory for Claude Code against your server on the host:
   [docs/hindsight.md](docs/hindsight.md).
+- `herdr`: an SSH server in the container, so herdr on your machine can work in it:
+  [docs/herdr.md](docs/herdr.md).
 
 An environment that needs its own mounts has a `.devcontainer/compose.<env>.yaml` with only those
 (e.g. `compose.playwright.yaml`). The container starts from `.devcontainer/compose.generated.yaml`
